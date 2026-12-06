@@ -6,8 +6,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const binDir = path.resolve(__dirname, '../resources/bin');
 fs.mkdirSync(binDir, { recursive: true });
 
-const platform = process.platform;
-const arch = process.arch;
+function readFlag(name) {
+  const prefix = `--${name}=`;
+  const arg = process.argv.find((a) => a.startsWith(prefix));
+  return arg ? arg.slice(prefix.length).trim() : undefined;
+}
+
+const platform = readFlag('platform') || process.platform;
+const arch = readFlag('arch') || process.arch;
 
 let ytdlpUrl = '';
 let outName = 'yt-dlp';
@@ -24,6 +30,8 @@ if (platform === 'win32') {
 } else if (platform === 'darwin') {
   ytdlpUrl = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos';
   outName = 'yt-dlp';
+} else {
+  throw new Error(`Unsupported platform: ${platform}`);
 }
 
 const outPath = path.join(binDir, outName);

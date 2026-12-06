@@ -139,8 +139,8 @@ async function createAppWindow(): Promise<void> {
     height: 760,
     minWidth: 960,
     minHeight: 600,
-    backgroundColor: '#0b0a09',
-    title: 'KARAWOWKE — Hi-Fi Home KTV Deck',
+    backgroundColor: '#11081f',
+    title: 'Karawowke',
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,

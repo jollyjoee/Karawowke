@@ -8,11 +8,6 @@ files:
   - dist/**/*
   - package.json
   - "!node_modules/**/*"
-extraResources:
-  - from: resources/bin
-    to: bin
-    filter:
-      - "**/*"
 asar: false
 npmRebuild: false
 linux:
@@ -23,6 +18,12 @@ linux:
   maintainer: Karawowke <karawowke@users.noreply.github.com>
   syncDesktopName: true
   artifactName: "Karawowke-${version}-${arch}.${ext}"
+  extraResources:
+    - from: resources/bin
+      to: bin
+      filter:
+        - "**/*"
+        - "!*.exe"
 deb:
   packageName: karawowke
   artifactName: "karawowke_${version}_${arch}.${ext}"
@@ -31,7 +32,19 @@ win:
     - target: portable
       arch:
         - x64
+  extraResources:
+    - from: resources/bin
+      to: bin
+      filter:
+        - "*.exe"
+        - ".gitkeep"
 mac:
   target:
     - dmg
   category: public.app-category.music
+  extraResources:
+    - from: resources/bin
+      to: bin
+      filter:
+        - "**/*"
+        - "!*.exe"

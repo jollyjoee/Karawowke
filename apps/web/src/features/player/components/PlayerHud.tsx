@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { FastForward, VolumeX } from 'lucide-react';
 import type { PlayerState, QueueItem } from '@ktv/shared';
+import { EqualizerBars, SING_SPRING } from '@/components/MotionPrimitives';
 import { QrCodeCanvas } from '@/components/QrCodeCanvas';
 import { formatPitch } from '@/lib/format';
 
@@ -29,91 +31,119 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
 }) => {
   return (
     <>
-      {/* Top-Left Broadcast Chyron ("ON AIR") */}
-      <div
-        className={`pointer-events-none fixed top-7 left-7 z-30 max-w-2xl transition-all duration-700 ${
-          hudVisible ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
-        }`}
-      >
-        <div className="deck-panel rounded-sm px-5 py-3.5 backdrop-blur-md">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#e63946]/20 px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.2em] text-[#ff6b76] uppercase">
-              <span className="animate-on-air h-1.5 w-1.5 rounded-full bg-[#e63946]" />
-              On Air
-            </span>
+      {/* Top-Left Now Singing Pill */}
+      <AnimatePresence>
+        {hudVisible && (
+          <motion.div
+            key="now-playing-hud"
+            initial={{ opacity: 0, y: -18, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -14, scale: 0.96 }}
+            transition={SING_SPRING}
+            className="pointer-events-none fixed top-6 left-6 z-30 max-w-xl"
+          >
+            <div className="jukebox-card rounded-3xl px-5 py-3.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-2 rounded-full bg-[#ff3d81]/20 px-3 py-1 font-[family-name:var(--font-display)] text-xs font-bold text-[#ff80ab]">
+                  <EqualizerBars active={state?.status === 'playing'} size="sm" />
+                  <span>{currentItem.requestedBy}</span>
+                </span>
 
-            <span className="font-mono text-xs text-[#c8bca8]">
-              REQ // <span className="font-semibold text-[#ffb740]">{currentItem.requestedBy}</span>
-            </span>
+                {state && state.pitchSemitones !== 0 && (
+                  <span className="mint-capsule rounded-full px-2.5 py-0.5 font-mono text-xs font-extrabold text-[#2ef2a3] tabular-nums">
+                    Key {formatPitch(state.pitchSemitones)}
+                  </span>
+                )}
 
-            {state && state.pitchSemitones !== 0 && (
-              <span className="vfd-screen vfd-glow-mint rounded-[2px] px-2 py-0.5 font-mono text-[11px] font-bold text-[#34d399] tabular-nums">
-                KEY {formatPitch(state.pitchSemitones)}
+                {state?.isMuted && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#ff3d81]/25 px-2.5 py-0.5 font-mono text-xs font-bold text-[#ff80ab]">
+                    <VolumeX className="h-3.5 w-3.5" /> Muted
+                  </span>
+                )}
+              </div>
+
+              <p className="mt-1.5 line-clamp-1 font-[family-name:var(--font-display)] text-2xl font-bold text-[#fffaf4]">
+                {currentItem.title}
+              </p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Top-Right Corner QR */}
+      <AnimatePresence>
+        {state?.showCornerQr !== false && (
+          <motion.div
+            key="corner-qr"
+            initial={{ opacity: 0, scale: 0.88, y: -12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.88, y: -12 }}
+            transition={SING_SPRING}
+            className="jukebox-card fixed top-6 right-6 z-30 flex items-center gap-3 rounded-3xl p-2.5 pr-4"
+          >
+            <QrCodeCanvas value={qrTargetUrl} size={70} className="rounded-2xl p-1 shadow-none" />
+            <div className="text-left">
+              <div className="font-[family-name:var(--font-display)] text-[11px] font-semibold text-[#baa8d6] uppercase">
+                PIN
+              </div>
+              <div className="font-mono text-xl font-extrabold tracking-[0.14em] text-[#ffca28] tabular-nums">
+                {roomPin}
+              </div>
+              <div className="mt-0.5 font-mono text-[11px] font-bold text-[#2ef2a3] tabular-nums">
+                {state?.queue.length ?? 0} queued
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Sponsor Auto-Skip Pill */}
+      <AnimatePresence>
+        {skipPill && (
+          <motion.div
+            key="skip-pill"
+            initial={{ opacity: 0, y: -20, scale: 0.86 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -14, scale: 0.9 }}
+            transition={SING_SPRING}
+            className="mint-capsule fixed top-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full px-5 py-2 font-[family-name:var(--font-display)] text-sm font-bold text-[#2ef2a3] shadow-2xl backdrop-blur-md"
+          >
+            <FastForward className="h-4 w-4" />
+            <span>{skipPill}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Bottom-Right Up Next Card */}
+      <AnimatePresence>
+        {nextItem && showUpNext && (
+          <motion.div
+            key="up-next-card"
+            initial={{ opacity: 0, x: 40, scale: 0.94 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 40, scale: 0.94 }}
+            transition={SING_SPRING}
+            className="jukebox-card pointer-events-none fixed right-6 bottom-6 z-30 max-w-md rounded-3xl border-[#ffca28]/40 px-5 py-3.5"
+          >
+            <div className="flex items-center justify-between gap-4">
+              <span className="font-[family-name:var(--font-display)] text-xs font-bold tracking-wide text-[#ffca28] uppercase">
+                Up Next
               </span>
-            )}
-
-            {state?.isMuted && (
-              <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#e63946]/40 bg-[#e63946]/15 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#ff8a93] uppercase">
-                <VolumeX className="h-3 w-3" /> Muted
+              <span className="font-mono text-[11px] font-extrabold text-[#2ef2a3] tabular-nums">
+                {nextItem.downloadStatus === 'ready'
+                  ? 'Ready'
+                  : nextItem.downloadStatus === 'downloading'
+                    ? `${nextItem.downloadProgress}%`
+                    : 'Queued'}
               </span>
-            )}
-          </div>
-
-          <p className="mt-1.5 line-clamp-1 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[#faf6ee]">
-            {currentItem.title}
-          </p>
-        </div>
-      </div>
-
-      {/* Persistent Toggleable Corner Lounge Pass QR */}
-      {state?.showCornerQr !== false && (
-        <div className="deck-panel fixed top-7 right-7 z-30 flex items-center gap-3 rounded-sm p-2.5 backdrop-blur-md">
-          <QrCodeCanvas value={qrTargetUrl} size={74} className="rounded-[2px] border-0 p-1" />
-          <div className="pr-2 text-left">
-            <div className="font-mono text-[9px] font-bold tracking-[0.22em] text-[#8c7f6e] uppercase">
-              Scan To Queue
             </div>
-            <div className="vfd-glow-amber mt-0.5 font-mono text-xl font-extrabold tracking-[0.16em] text-[#ffb740] tabular-nums">
-              {roomPin}
-            </div>
-            <div className="mt-0.5 font-mono text-[10px] tracking-[0.14em] text-[#34d399] uppercase tabular-nums">
-              {String(state?.queue.length ?? 0).padStart(2, '0')} IN QUEUE
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* SponsorBlock Auto-Skip Pill */}
-      {skipPill && (
-        <div className="vfd-screen fixed top-28 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-sm px-4 py-2 font-mono text-xs font-bold tracking-[0.16em] text-[#34d399] uppercase shadow-2xl backdrop-blur">
-          <FastForward className="h-4 w-4" />
-          <span className="vfd-glow-mint">{skipPill}</span>
-        </div>
-      )}
-
-      {/* Bottom-Right "Up Next" Broadcast Cue */}
-      {nextItem && showUpNext && (
-        <div className="deck-panel pointer-events-none fixed right-7 bottom-7 z-30 max-w-lg rounded-sm border-l-2 border-l-[#f59e0b] px-5 py-3.5 backdrop-blur-md">
-          <div className="flex items-center justify-between gap-6">
-            <span className="font-mono text-[10px] font-bold tracking-[0.22em] text-[#ffb740] uppercase">
-              Up Next // Deck B
-            </span>
-            <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-[#34d399] uppercase tabular-nums">
-              {nextItem.downloadStatus === 'ready'
-                ? 'READY'
-                : nextItem.downloadStatus === 'downloading'
-                  ? `FETCHING ${nextItem.downloadProgress}%`
-                  : 'QUEUED'}
-            </span>
-          </div>
-          <p className="mt-1 line-clamp-1 font-[family-name:var(--font-display)] text-lg font-bold text-[#faf6ee]">
-            {nextItem.title}
-          </p>
-          <p className="mt-0.5 font-mono text-xs text-[#b0a391]">
-            Requested by <span className="text-[#f4ede1]">{nextItem.requestedBy}</span>
-          </p>
-        </div>
-      )}
+            <p className="mt-1 line-clamp-1 font-[family-name:var(--font-display)] text-lg font-bold text-[#fffaf4]">
+              {nextItem.title}
+            </p>
+            <p className="mt-0.5 text-xs font-semibold text-[#baa8d6]">{nextItem.requestedBy}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 };

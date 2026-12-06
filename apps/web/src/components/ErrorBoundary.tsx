@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { RotateCcw } from 'lucide-react';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -21,7 +22,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   public static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return {
       hasError: true,
-      errorMessage: error.message || 'Unexpected rendering error',
+      errorMessage: error.message || 'Something went wrong',
     };
   }
 
@@ -32,21 +33,21 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   public override render(): React.ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="lounge-backdrop flex min-h-dvh items-center justify-center p-6">
-          <div className="deck-panel max-w-md rounded-md p-6 text-left">
-            <div className="font-mono text-xs tracking-[0.2em] text-[#e63946] uppercase">
-              Deck Fault Recovery
-            </div>
-            <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold text-[#faf6ee]">
-              {this.props.fallbackTitle ?? 'Display Interrupted'}
+        <div className="stage-backdrop flex min-h-dvh items-center justify-center p-6">
+          <div className="jukebox-card max-w-sm rounded-3xl p-7 text-center">
+            <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#fffaf4]">
+              {this.props.fallbackTitle ?? 'Oops'}
             </h2>
-            <p className="mt-2 text-sm text-[#b0a391]">{this.state.errorMessage}</p>
+            {this.state.errorMessage && (
+              <p className="mt-2 text-sm text-[#baa8d6]">{this.state.errorMessage}</p>
+            )}
             <button
               type="button"
               onClick={() => this.setState({ hasError: false, errorMessage: null })}
-              className="mt-5 rounded bg-[#f59e0b] px-4 py-2.5 font-mono text-xs font-bold tracking-wider text-[#0b0a09] uppercase transition hover:bg-[#ffb740]"
+              className="sing-btn sing-btn-pink mt-5 inline-flex items-center gap-2 rounded-2xl px-6 py-3 font-[family-name:var(--font-display)] text-sm font-bold active:translate-y-0.5"
             >
-              Reset Interface
+              <RotateCcw className="h-4 w-4" />
+              <span>Retry</span>
             </button>
           </div>
         </div>

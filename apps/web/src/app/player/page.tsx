@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Loader2, Pause, Play, Volume2, WifiOff } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AlertTriangle, Loader2, Pause, Play, WifiOff } from 'lucide-react';
 import type {
   CachedCatalogResponse,
   DaemonHealth,
@@ -9,6 +10,7 @@ import type {
   SponsorSegment,
 } from '@ktv/shared';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { MotionProvider, SING_SPRING } from '@/components/MotionPrimitives';
 import {
   AttractScreen,
   LoadingCurtain,
@@ -64,7 +66,6 @@ function TvPlayerContent() {
     enabled: true,
   });
 
-  // Fetch local daemon health (for LAN QR URL in dev mode) & popular cached favorites
   const refreshLocalMeta = useCallback(async () => {
     const localBase = getLocalMediaDaemonUrl();
     try {
@@ -204,7 +205,6 @@ function TvPlayerContent() {
     return buildMediaStreamUrl(currentItem.videoId, activePitchForSrc);
   }, [mounted, currentItem?.videoId, currentItem?.downloadStatus, activePitchForSrc]);
 
-  // Pre-warm first 256 KB of the next ready track for zero-delay transitions
   useEffect(() => {
     if (!mounted || !nextItem || nextItem.downloadStatus !== 'ready') return;
     if (warmedNextIdRef.current === nextItem.id) return;
@@ -251,7 +251,7 @@ function TvPlayerContent() {
         channel: song.channel,
         durationSec: song.durationSec,
         thumbnailUrl: song.thumbnailUrl,
-        requestedBy: 'Lounge Quick Play',
+        requestedBy: 'Quick Play',
         pitchSemitones: 0,
       });
     },
@@ -315,7 +315,7 @@ function TvPlayerContent() {
             duration > 0 ? Math.min(seg.endSec, Math.max(0, duration - 0.25)) : seg.endSec;
           video.currentTime = safeTarget;
 
-          setSkipPill(SPONSOR_LABELS[seg.category] ?? 'Skipped segment');
+          setSkipPill(SPONSOR_LABELS[seg.category] ?? 'Skipped');
           if (skipPillTimerRef.current) clearTimeout(skipPillTimerRef.current);
           skipPillTimerRef.current = setTimeout(() => setSkipPill(null), 3200);
           break;
@@ -341,7 +341,7 @@ function TvPlayerContent() {
 
   const handleVideoError = () => {
     if (!currentItem) return;
-    const msg = 'Unable to decode or load local video stream';
+    const msg = 'Unable to play track';
     setVideoError(msg);
     send({
       type: 'player:trackError',
@@ -353,139 +353,202 @@ function TvPlayerContent() {
   const isIdle = !currentItem || state?.status === 'idle';
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#0b0a09] text-[#f4ede1] select-none">
-      {/* Disconnected Warning Pill */}
-      {connectionStatus !== 'connected' && !isIdle && (
-        <div className="vfd-amber-screen fixed top-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-sm px-5 py-2.5 font-mono text-xs font-bold tracking-[0.16em] text-[#ffb740] uppercase shadow-2xl backdrop-blur">
-          <WifiOff className="h-4 w-4 animate-pulse" />
-          <span>
-            {connectionStatus === 'connecting' || connectionStatus === 'authenticating'
-              ? 'Linking to KTV Deck Daemon...'
-              : 'Signal Lost — Reconnecting...'}
-          </span>
-        </div>
-      )}
-
-      {isIdle ? (
-        <AttractScreen
-          roomPin={roomPin}
-          qrTargetUrl={qrTargetUrl}
-          favorites={favorites}
-          isConnected={connectionStatus === 'connected'}
-          onQuickPlay={handleQuickPlay}
-        />
-      ) : (
-        <div className="relative h-full w-full bg-black">
-          {mediaUrl && (
-            <video
-              ref={videoRef}
-              key={`${currentItem.id}:${activePitchForSrc}`}
-              src={mediaUrl}
-              preload="auto"
-              autoPlay
-              playsInline
-              onLoadedMetadata={handleLoadedMetadata}
-              onCanPlay={handleCanPlay}
-              onPlaying={() => setAutoplayBlocked(false)}
-              onTimeUpdate={handleTimeUpdate}
-              onEnded={handleTrackEnded}
-              onError={handleVideoError}
-              className="h-full w-full object-contain"
-            />
-          )}
-
-          {/* Desktop Browser Autoplay-Unblock Curtain */}
-          {autoplayBlocked && state?.status === 'playing' && !videoError && (
-            <button
-              type="button"
-              onClick={() => void attemptPlay()}
-              className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0b0a09]/85 p-8 text-center backdrop-blur-sm transition hover:bg-[#0b0a09]/75"
+    <MotionProvider>
+      <main className="relative h-screen w-screen overflow-hidden bg-[#11081f] text-[#fffaf4] select-none">
+        {/* Disconnected Pill */}
+        <AnimatePresence>
+          {connectionStatus !== 'connected' && !isIdle && (
+            <motion.div
+              key="disconnect-pill"
+              initial={{ opacity: 0, y: -20, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -16, scale: 0.9 }}
+              transition={SING_SPRING}
+              className="pin-capsule fixed top-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-full px-5 py-2 font-[family-name:var(--font-display)] text-sm font-bold text-[#ffca28] shadow-2xl backdrop-blur-md"
             >
-              <div className="flex h-24 w-24 items-center justify-center rounded-full border border-[#f59e0b]/60 bg-[#f59e0b] text-[#0b0a09] shadow-[0_0_50px_rgba(245,158,11,0.45)]">
-                <Play className="ml-1.5 h-11 w-11 fill-[#0b0a09]" />
-              </div>
-              <h2 className="mt-6 font-[family-name:var(--font-display)] text-4xl font-extrabold tracking-tight text-[#faf6ee]">
-                Click Anywhere to Start Audio
-              </h2>
-              <p className="mt-3 flex items-center gap-2 font-mono text-sm text-[#c8bca8]">
-                <Volume2 className="h-4 w-4 text-[#ffb740]" />
-                <span>
-                  Desktop browsers require one gesture to unlock sound (automatic in Pi Kiosk Mode)
-                </span>
-              </p>
-            </button>
+              <WifiOff className="h-4 w-4 animate-pulse" />
+              <span>
+                {connectionStatus === 'connecting' || connectionStatus === 'authenticating'
+                  ? 'Connecting...'
+                  : 'Reconnecting...'}
+              </span>
+            </motion.div>
           )}
+        </AnimatePresence>
 
-          {/* Downloading / Cueing Curtain */}
-          {(state?.status === 'loading' || currentItem.downloadStatus !== 'ready') &&
-            !videoError && <LoadingCurtain currentItem={currentItem} />}
+        <AnimatePresence mode="wait">
+          {isIdle ? (
+            <AttractScreen
+              key="attract"
+              roomPin={roomPin}
+              qrTargetUrl={qrTargetUrl}
+              favorites={favorites}
+              isConnected={connectionStatus === 'connected'}
+              onQuickPlay={handleQuickPlay}
+            />
+          ) : (
+            <motion.div
+              key="active-stage"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.35 }}
+              className="relative h-full w-full bg-black"
+            >
+              {mediaUrl && (
+                <video
+                  ref={videoRef}
+                  key={`${currentItem.id}:${activePitchForSrc}`}
+                  src={mediaUrl}
+                  preload="auto"
+                  autoPlay
+                  playsInline
+                  onLoadedMetadata={handleLoadedMetadata}
+                  onCanPlay={handleCanPlay}
+                  onPlaying={() => setAutoplayBlocked(false)}
+                  onTimeUpdate={handleTimeUpdate}
+                  onEnded={handleTrackEnded}
+                  onError={handleVideoError}
+                  className="h-full w-full object-contain"
+                />
+              )}
 
-          {/* Playback Error Auto-Recovery Curtain */}
-          {videoError && (
-            <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0b0a09]/92 p-10 text-center">
-              <div className="deck-panel max-w-lg rounded-md border-l-2 border-l-[#e63946] p-8">
-                <AlertTriangle className="mx-auto h-12 w-12 text-[#e63946]" />
-                <h2 className="mt-4 font-[family-name:var(--font-display)] text-2xl font-bold text-[#faf6ee]">
-                  Track Playback Fault
-                </h2>
-                <p className="mt-2 text-sm text-[#b0a391]">{videoError}</p>
-                <p className="mt-4 font-mono text-xs tracking-[0.16em] text-[#ffb740] uppercase">
-                  Auto-advancing to next track in 5s...
-                </p>
-              </div>
-            </div>
+              {/* Autoplay Unlock */}
+              <AnimatePresence>
+                {autoplayBlocked && state?.status === 'playing' && !videoError && (
+                  <motion.button
+                    key="autoplay-unblock"
+                    type="button"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => void attemptPlay()}
+                    className="absolute inset-0 z-30 flex cursor-pointer flex-col items-center justify-center bg-[#11081f]/80 p-8 text-center backdrop-blur-md"
+                  >
+                    <motion.div
+                      whileHover={{ scale: 1.1 }}
+                      transition={SING_SPRING}
+                      className="flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-br from-[#ff3d81] to-[#ffca28] text-[#11081f] shadow-[0_0_60px_rgba(255,61,129,0.65)]"
+                    >
+                      <Play className="ml-1.5 h-12 w-12 fill-current" />
+                    </motion.div>
+                    <span className="mt-6 font-[family-name:var(--font-display)] text-4xl font-bold text-[#fffaf4]">
+                      Tap to Play
+                    </span>
+                  </motion.button>
+                )}
+              </AnimatePresence>
+
+              {/* Loading Curtain */}
+              <AnimatePresence>
+                {(state?.status === 'loading' || currentItem.downloadStatus !== 'ready') &&
+                  !videoError && <LoadingCurtain currentItem={currentItem} />}
+              </AnimatePresence>
+
+              {/* Playback Error Curtain */}
+              <AnimatePresence>
+                {videoError && (
+                  <motion.div
+                    key="video-error"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="absolute inset-0 z-30 flex items-center justify-center bg-[#11081f]/90 p-10 text-center"
+                  >
+                    <motion.div
+                      initial={{ scale: 0.9, y: 14 }}
+                      animate={{ scale: 1, y: 0 }}
+                      transition={SING_SPRING}
+                      className="jukebox-card max-w-md rounded-3xl border-[#ff3d81]/50 p-8"
+                    >
+                      <AlertTriangle className="mx-auto h-12 w-12 text-[#ff3d81]" />
+                      <h2 className="mt-4 font-[family-name:var(--font-display)] text-2xl font-bold text-[#fffaf4]">
+                        {videoError}
+                      </h2>
+                      <p className="mt-3 font-mono text-xs font-bold text-[#ffca28] uppercase">
+                        Skipping in 5s
+                      </p>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Paused Badge */}
+              <AnimatePresence>
+                {state?.status === 'paused' && !state.pitchProcessing && (
+                  <motion.div
+                    key="paused-overlay"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#11081f]/45"
+                  >
+                    <motion.div
+                      initial={{ scale: 0.84, y: 12 }}
+                      animate={{ scale: 1, y: 0 }}
+                      exit={{ scale: 0.88, opacity: 0 }}
+                      transition={SING_SPRING}
+                      className="jukebox-card flex items-center gap-4 rounded-full px-10 py-5"
+                    >
+                      <Pause className="h-9 w-9 text-[#ffca28]" />
+                      <span className="font-[family-name:var(--font-display)] text-3xl font-bold text-[#fffaf4]">
+                        Paused
+                      </span>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Pitch Shifting Pill */}
+              <AnimatePresence>
+                {state?.pitchProcessing && (
+                  <motion.div
+                    key="pitch-overlay"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#11081f]/55"
+                  >
+                    <motion.div
+                      initial={{ scale: 0.85, y: 10 }}
+                      animate={{ scale: 1, y: 0 }}
+                      exit={{ scale: 0.9, opacity: 0 }}
+                      transition={SING_SPRING}
+                      className="mint-capsule flex items-center gap-4 rounded-full px-8 py-4 backdrop-blur-md"
+                    >
+                      <Loader2 className="h-7 w-7 animate-spin text-[#2ef2a3]" />
+                      <span className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#fffaf4]">
+                        Key {formatPitch(state.pitchSemitones)}
+                      </span>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <PlayerHud
+                currentItem={currentItem}
+                nextItem={nextItem}
+                state={state}
+                roomPin={roomPin}
+                qrTargetUrl={qrTargetUrl}
+                hudVisible={hudVisible}
+                showUpNext={showUpNext}
+                skipPill={skipPill}
+              />
+            </motion.div>
           )}
+        </AnimatePresence>
 
-          {/* Paused Overlay */}
-          {state?.status === 'paused' && !state.pitchProcessing && (
-            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/40">
-              <div className="deck-panel flex items-center gap-4 rounded-sm px-9 py-5 backdrop-blur-md">
-                <Pause className="h-9 w-9 text-[#ffb740]" />
-                <span className="font-[family-name:var(--font-display)] text-3xl font-extrabold tracking-[0.12em] text-[#faf6ee] uppercase">
-                  Paused
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* Pitch Remuxing Overlay */}
-          {state?.pitchProcessing && (
-            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/55">
-              <div className="vfd-screen flex items-center gap-4 rounded-sm px-8 py-5 backdrop-blur-md">
-                <Loader2 className="h-8 w-8 animate-spin text-[#34d399]" />
-                <div className="text-left">
-                  <div className="font-[family-name:var(--font-display)] text-xl font-bold text-[#faf6ee]">
-                    Shifting Musical Key...
-                  </div>
-                  <div className="vfd-glow-mint font-mono text-sm font-bold text-[#34d399]">
-                    TARGET: {formatPitch(state.pitchSemitones)}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <PlayerHud
-            currentItem={currentItem}
-            nextItem={nextItem}
-            state={state}
-            roomPin={roomPin}
-            qrTargetUrl={qrTargetUrl}
-            hudVisible={hudVisible}
-            showUpNext={showUpNext}
-            skipPill={skipPill}
-          />
-        </div>
-      )}
-
-      <StageReactions toasts={toasts} reactions={reactions} />
-    </main>
+        <StageReactions toasts={toasts} reactions={reactions} />
+      </main>
+    </MotionProvider>
   );
 }
 
 export default function TvPlayerPage() {
   return (
-    <ErrorBoundary fallbackTitle="TV Deck Interrupted">
+    <ErrorBoundary fallbackTitle="Player Error">
       <TvPlayerContent />
     </ErrorBoundary>
   );

@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Check, Loader2, Plus, Search, Zap } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Check, Loader2, Music2, Plus, Search, Zap } from 'lucide-react';
 import type { SearchResponse, SongMetadata } from '@ktv/shared';
+import { SING_SPRING, SingButton } from '@/components/MotionPrimitives';
 import { formatDuration } from '@/lib/format';
 
 interface SearchSongRowProps {
@@ -13,58 +15,60 @@ interface SearchSongRowProps {
 }
 
 const SearchSongRow = React.memo<SearchSongRowProps>(({ song, index, added, onQueue }) => (
-  <div className="deck-panel flex items-center gap-3 rounded-sm p-2.5 transition hover:border-[#f59e0b]/35">
-    <div className="relative h-15 w-24 shrink-0 overflow-hidden rounded-[2px] border border-[#f4ede1]/10 bg-black">
+  <motion.div
+    layout
+    initial={{ opacity: 0, y: 14, scale: 0.97 }}
+    animate={{ opacity: 1, y: 0, scale: 1 }}
+    transition={{ ...SING_SPRING, delay: Math.min(index * 0.035, 0.25) }}
+    className="jukebox-card flex items-center gap-3 rounded-2xl p-2.5 transition hover:border-[#ffca28]/45"
+  >
+    <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-xl border border-[#fffaf4]/12 bg-[#11081f]">
       <img
         src={song.thumbnailUrl || `https://i.ytimg.com/vi/${song.videoId}/hqdefault.jpg`}
         alt=""
         loading="lazy"
         className="h-full w-full object-cover"
       />
-      <span className="absolute top-1 left-1 rounded-[2px] bg-[#0b0a09]/85 px-1 font-mono text-[9px] font-bold text-[#c8bca8] tabular-nums">
-        {String(index + 1).padStart(2, '0')}
-      </span>
       {song.durationSec > 0 && (
-        <span className="absolute right-1 bottom-1 rounded-[2px] bg-[#0b0a09]/90 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#faf6ee] tabular-nums">
+        <span className="absolute right-1 bottom-1 rounded-lg bg-[#11081f]/90 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#fffaf4] tabular-nums">
           {formatDuration(song.durationSec)}
         </span>
       )}
     </div>
 
     <div className="min-w-0 flex-1">
-      <p className="line-clamp-2 font-[family-name:var(--font-display)] text-[13px] leading-snug font-bold text-[#faf6ee]">
+      <p className="line-clamp-2 font-[family-name:var(--font-display)] text-sm leading-snug font-semibold text-[#fffaf4]">
         {song.title}
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-1.5">
-        <span className="truncate font-mono text-[11px] text-[#8c7f6e]">{song.channel}</span>
+        <span className="truncate text-xs text-[#baa8d6]">{song.channel}</span>
         {song.isCached && (
-          <span className="vfd-screen inline-flex items-center gap-0.5 rounded-[2px] px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-[#34d399] uppercase">
+          <span className="mint-capsule inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-mono text-[9px] font-extrabold text-[#2ef2a3] uppercase">
             <Zap className="h-2.5 w-2.5" /> Instant
           </span>
         )}
       </div>
     </div>
 
-    <button
-      type="button"
+    <SingButton
+      variant={added ? 'mint' : 'gold'}
       onClick={() => onQueue(song)}
-      className={`flex h-10 shrink-0 items-center gap-1 rounded-sm px-3 font-mono text-[11px] font-bold tracking-wider uppercase transition active:translate-y-px ${
-        added
-          ? 'bg-[#34d399] text-[#0b0a09]'
-          : 'bg-[#f59e0b] text-[#0b0a09] hover:bg-[#ffb740]'
-      }`}
+      className="h-10 shrink-0 rounded-xl px-3.5 text-xs"
+      aria-label={added ? `Queued ${song.title}` : `Queue ${song.title}`}
     >
       {added ? (
         <>
-          <Check className="h-3.5 w-3.5 stroke-[3]" /> Queued
+          <Check className="h-4 w-4 stroke-[3]" />
+          <span>Added</span>
         </>
       ) : (
         <>
-          <Plus className="h-3.5 w-3.5 stroke-[3]" /> Queue
+          <Plus className="h-4 w-4 stroke-[3]" />
+          <span>Add</span>
         </>
       )}
-    </button>
-  </div>
+    </SingButton>
+  </motion.div>
 ));
 SearchSongRow.displayName = 'SearchSongRow';
 
@@ -87,7 +91,6 @@ export const SearchTab: React.FC<SearchTabProps> = ({
   appendKaraoke,
   searching,
   error,
-  source,
   results,
   recentlyAddedIds,
   onQueryChange,
@@ -97,76 +100,86 @@ export const SearchTab: React.FC<SearchTabProps> = ({
 }) => {
   return (
     <section className="space-y-4">
-      <form onSubmit={onSubmit} className="space-y-2.5">
-        <div className="relative flex items-center">
-          <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#8c7f6e]" />
-          <input
-            type="search"
-            placeholder="Search song title or artist..."
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-            className="w-full rounded-sm border border-[#f4ede1]/14 bg-[#14110e] py-3 pr-24 pl-10 text-sm text-[#faf6ee] placeholder-[#6e6356] transition focus:border-[#f59e0b] focus:outline-none"
-          />
-          <button
+      <form onSubmit={onSubmit} className="space-y-3">
+        <div className="relative flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-4 h-4.5 w-4.5 -translate-y-1/2 text-[#baa8d6]" />
+            <input
+              type="search"
+              placeholder="Search songs..."
+              value={query}
+              onChange={(e) => onQueryChange(e.target.value)}
+              className="w-full rounded-2xl border border-[#fffaf4]/15 bg-[#1b0e32]/90 py-3.5 pr-4 pl-11 text-sm font-semibold text-[#fffaf4] placeholder-[#7f6c9e] transition focus:border-[#ff3d81] focus:ring-2 focus:ring-[#ff3d81]/30 focus:outline-none"
+            />
+          </div>
+          <SingButton
             type="submit"
+            variant="pink"
             disabled={searching}
-            className="absolute right-1.5 rounded-sm bg-[#f59e0b] px-3.5 py-2 font-mono text-[11px] font-extrabold tracking-wider text-[#0b0a09] uppercase transition hover:bg-[#ffb740] disabled:opacity-50"
+            className="h-[50px] shrink-0 rounded-2xl px-5 text-sm"
           >
-            {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Find'}
-          </button>
+            {searching ? <Loader2 className="h-4.5 w-4.5 animate-spin" /> : 'Go'}
+          </SingButton>
         </div>
 
-        <div className="flex items-center justify-between">
-          <button
+        <div className="flex items-center">
+          <motion.button
             type="button"
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.94 }}
+            transition={SING_SPRING}
             onClick={onToggleKaraoke}
-            className={`inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 font-mono text-[10px] font-bold tracking-[0.14em] uppercase transition ${
+            className={`sing-btn inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-[family-name:var(--font-display)] text-xs font-semibold transition ${
               appendKaraoke
-                ? 'border-[#f59e0b]/45 bg-[#f59e0b]/12 text-[#ffb740]'
-                : 'border-[#f4ede1]/10 bg-[#14110e] text-[#8c7f6e]'
+                ? 'border-[#ffca28]/55 bg-[#ffca28]/16 text-[#ffca28]'
+                : 'border-[#fffaf4]/12 bg-[#1b0e32]/80 text-[#baa8d6]'
             }`}
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                appendKaraoke ? 'bg-[#f59e0b] shadow-[0_0_6px_#f59e0b]' : 'bg-[#5a5044]'
+              className={`h-2 w-2 rounded-full transition ${
+                appendKaraoke
+                  ? 'bg-[#ffca28] shadow-[0_0_8px_#ffca28]'
+                  : 'bg-[#7f6c9e]'
               }`}
             />
-            <span>Suffix “Karaoke”</span>
-            <span className="opacity-70">{appendKaraoke ? 'ON' : 'OFF'}</span>
-          </button>
-
-          {source && (
-            <span className="font-mono text-[10px] tracking-[0.14em] text-[#6e6356] uppercase">
-              SRC:{' '}
-              {source === 'kv-cache'
-                ? 'EDGE KV'
-                : source === 'youtube-api'
-                  ? 'YT API'
-                  : 'LOCAL YT-DLP'}
+            <span>+ Karaoke</span>
+            <span className="font-mono text-[10px] opacity-80">
+              {appendKaraoke ? 'ON' : 'OFF'}
             </span>
-          )}
+          </motion.button>
         </div>
       </form>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-sm border border-[#e63946]/45 bg-[#e63946]/12 p-3.5 font-mono text-xs text-[#ff8a93]"
-        >
-          {error}
-        </div>
-      )}
+      <AnimatePresence>
+        {error && (
+          <motion.div
+            key="search-err"
+            role="alert"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={SING_SPRING}
+            className="rounded-2xl border border-[#ff3d81]/50 bg-[#ff3d81]/16 p-3.5 text-center font-mono text-xs font-bold text-[#ff80ab]"
+          >
+            {error}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {results.length === 0 && !searching && !error && (
-        <div className="rounded-sm border border-dashed border-[#f4ede1]/14 bg-[#12100d]/70 px-6 py-12 text-center">
-          <p className="font-[family-name:var(--font-serif)] text-2xl text-[#f4ede1] italic">
-            Browse the Midnight Songbook
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={SING_SPRING}
+          className="jukebox-card flex flex-col items-center justify-center rounded-3xl border-dashed border-[#fffaf4]/16 px-6 py-14 text-center"
+        >
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff3d81]/25 to-[#ffca28]/25 text-[#ffca28]">
+            <Music2 className="h-7 w-7" />
+          </div>
+          <p className="mt-3.5 font-[family-name:var(--font-display)] text-lg font-bold text-[#fffaf4]">
+            Search a song
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-[#8c7f6e]">
-            Search any artist or title. Tracks already stored on this deck show a glowing{' '}
-            <span className="font-mono text-[#34d399]">INSTANT</span> badge for zero-wait playback.
-          </p>
-        </div>
+        </motion.div>
       )}
 
       <div className="space-y-2.5">

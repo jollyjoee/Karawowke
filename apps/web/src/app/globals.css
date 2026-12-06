@@ -1,28 +1,25 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Instrument Serif", Georgia, serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-chassis-950: #0b0a09;
-  --color-chassis-900: #13110e;
-  --color-chassis-850: #181511;
-  --color-chassis-800: #1f1b16;
-  --color-chassis-700: #2e2821;
-  --color-chassis-600: #453c32;
+  --color-stage-950: #11081f;
+  --color-stage-900: #190d2e;
+  --color-stage-800: #241442;
+  --color-stage-700: #331d5c;
 
-  --color-ivory-50: #faf6ee;
-  --color-ivory-100: #f4ede1;
-  --color-ivory-300: #c8bca8;
-  --color-ivory-500: #8c7f6e;
-  --color-ivory-700: #5a5044;
+  --color-cream-50: #fffaf4;
+  --color-cream-200: #f3e6ff;
+  --color-cream-400: #baa8d6;
+  --color-cream-600: #7f6c9e;
 
-  --color-amber-tube: #f59e0b;
-  --color-amber-glow: #ffb740;
-  --color-vermilion: #e63946;
-  --color-vfd-mint: #34d399;
+  --color-pop-pink: #ff3d81;
+  --color-pop-coral: #ff6b6b;
+  --color-pop-gold: #ffca28;
+  --color-pop-cyan: #00e5ff;
+  --color-pop-mint: #2ef2a3;
 }
 
 @layer base {
@@ -32,134 +29,294 @@
 
   html,
   body {
-    background-color: #0b0a09;
-    color: #f4ede1;
+    background-color: #11081f;
+    color: #fffaf4;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
-/* Tactile anodized hardware deck panel */
-.deck-panel {
-  background: linear-gradient(180deg, rgba(31, 27, 22, 0.94) 0%, rgba(19, 17, 14, 0.98) 100%);
-  border: 1px solid rgba(244, 237, 225, 0.09);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 244, 220, 0.07),
-    0 20px 50px rgba(0, 0, 0, 0.55);
-}
-
-/* Recessed VFD (Vacuum Fluorescent Display) window */
-.vfd-screen {
-  background: linear-gradient(180deg, #070908 0%, #0d1210 100%);
-  border: 1px solid rgba(52, 211, 153, 0.22);
-  box-shadow:
-    inset 0 2px 10px rgba(0, 0, 0, 0.85),
-    0 0 24px rgba(52, 211, 153, 0.06);
-}
-
-.vfd-amber-screen {
-  background: linear-gradient(180deg, #0a0806 0%, #140f09 100%);
-  border: 1px solid rgba(245, 158, 11, 0.28);
-  box-shadow:
-    inset 0 2px 10px rgba(0, 0, 0, 0.85),
-    0 0 24px rgba(245, 158, 11, 0.08);
-}
-
-.vfd-glow-mint {
-  text-shadow: 0 0 14px rgba(52, 211, 153, 0.45);
-}
-
-.vfd-glow-amber {
-  text-shadow: 0 0 16px rgba(245, 158, 11, 0.48);
-}
-
-/* Subtle analog film grain overlay (pure inline SVG, zero network requests) */
-.analog-grain {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-  opacity: 0.032;
-}
-
-/* Brushed warm spotlight backdrop */
-.lounge-backdrop {
+/* Vibrant Karaoke Stage Backdrop */
+.stage-backdrop {
   background:
-    radial-gradient(ellipse 65% 55% at 15% 15%, rgba(245, 158, 11, 0.14), transparent 65%),
-    radial-gradient(ellipse 55% 55% at 85% 85%, rgba(230, 57, 70, 0.10), transparent 65%),
-    radial-gradient(ellipse 50% 45% at 60% 10%, rgba(52, 211, 153, 0.05), transparent 60%),
-    #0b0a09;
+    radial-gradient(ellipse 60% 50% at 12% 10%, rgba(255, 61, 129, 0.24), transparent 62%),
+    radial-gradient(ellipse 55% 50% at 88% 16%, rgba(0, 229, 255, 0.18), transparent 62%),
+    radial-gradient(ellipse 60% 55% at 50% 96%, rgba(255, 202, 40, 0.18), transparent 65%),
+    linear-gradient(180deg, #130924 0%, #11081f 55%, #170a2b 100%);
 }
 
-/* Perforated lounge ticket divider */
-.ticket-perforation {
-  background-image: radial-gradient(circle, rgba(244, 237, 225, 0.22) 1.5px, transparent 1.5px);
-  background-size: 12px 1px;
-  background-repeat: repeat-x;
+/* Frosted Jukebox Card */
+.jukebox-card {
+  background: linear-gradient(160deg, rgba(42, 24, 74, 0.84) 0%, rgba(24, 13, 44, 0.92) 100%);
+  border: 1.5px solid rgba(255, 250, 244, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 244, 0.16),
+    0 18px 42px rgba(7, 2, 16, 0.55);
+  backdrop-filter: blur(18px);
 }
 
-/* Custom studio range fader */
-input[type="range"].studio-fader {
+/* Luminous PIN / Counter Capsule */
+.pin-capsule {
+  background: linear-gradient(180deg, rgba(255, 202, 40, 0.16) 0%, rgba(255, 61, 129, 0.12) 100%);
+  border: 1.5px solid rgba(255, 202, 40, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 244, 0.2),
+    0 0 26px rgba(255, 202, 40, 0.18);
+}
+
+.mint-capsule {
+  background: linear-gradient(180deg, rgba(46, 242, 163, 0.16) 0%, rgba(0, 229, 255, 0.12) 100%);
+  border: 1.5px solid rgba(46, 242, 163, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 244, 0.16),
+    0 0 22px rgba(46, 242, 163, 0.16);
+}
+
+/* Tactile Sing-Songy 3D Arcade Buttons */
+.sing-btn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.sing-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.28) 48%,
+    transparent 76%
+  );
+  transform: translateX(-130%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.sing-btn:hover:not(:disabled)::after {
+  transform: translateX(130%);
+}
+
+.sing-btn:focus-visible {
+  outline: 2.5px solid #00e5ff;
+  outline-offset: 2px;
+}
+
+.sing-btn-pink {
+  background: linear-gradient(135deg, #ff3d81 0%, #ff6b6b 100%);
+  color: #fffaf4;
+  box-shadow:
+    0 5px 0 #b81957,
+    0 12px 26px rgba(255, 61, 129, 0.38);
+}
+
+.sing-btn-pink:hover:not(:disabled) {
+  filter: brightness(1.07);
+  box-shadow:
+    0 6px 0 #b81957,
+    0 16px 32px rgba(255, 61, 129, 0.5);
+}
+
+.sing-btn-pink:active:not(:disabled) {
+  box-shadow:
+    0 1px 0 #b81957,
+    0 4px 12px rgba(255, 61, 129, 0.3);
+}
+
+.sing-btn-gold {
+  background: linear-gradient(135deg, #ffd54f 0%, #ff9f1c 100%);
+  color: #190d2e;
+  box-shadow:
+    0 5px 0 #b86600,
+    0 12px 24px rgba(255, 190, 40, 0.34);
+}
+
+.sing-btn-gold:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    0 6px 0 #b86600,
+    0 16px 30px rgba(255, 190, 40, 0.48);
+}
+
+.sing-btn-gold:active:not(:disabled) {
+  box-shadow:
+    0 1px 0 #b86600,
+    0 4px 10px rgba(255, 190, 40, 0.25);
+}
+
+.sing-btn-mint {
+  background: linear-gradient(135deg, #2ef2a3 0%, #00e5ff 100%);
+  color: #11081f;
+  box-shadow:
+    0 5px 0 #0b8a6c,
+    0 12px 24px rgba(46, 242, 163, 0.34);
+}
+
+.sing-btn-mint:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    0 6px 0 #0b8a6c,
+    0 16px 30px rgba(0, 229, 255, 0.45);
+}
+
+.sing-btn-mint:active:not(:disabled) {
+  box-shadow:
+    0 1px 0 #0b8a6c,
+    0 4px 10px rgba(46, 242, 163, 0.25);
+}
+
+.sing-btn-surface {
+  background: rgba(45, 26, 78, 0.85);
+  border: 1.5px solid rgba(255, 250, 244, 0.14);
+  color: #fffaf4;
+  box-shadow:
+    0 4px 0 rgba(12, 4, 24, 0.85),
+    0 8px 18px rgba(7, 2, 16, 0.35);
+}
+
+.sing-btn-surface:hover:not(:disabled) {
+  border-color: rgba(255, 202, 40, 0.55);
+  background: rgba(58, 34, 98, 0.92);
+}
+
+.sing-btn-surface:active:not(:disabled) {
+  box-shadow:
+    0 1px 0 rgba(12, 4, 24, 0.85),
+    0 3px 8px rgba(7, 2, 16, 0.28);
+}
+
+.sing-btn-danger {
+  background: rgba(255, 61, 129, 0.16);
+  border: 1.5px solid rgba(255, 61, 129, 0.45);
+  color: #ff80ab;
+  box-shadow: 0 3px 0 rgba(120, 14, 54, 0.7);
+}
+
+.sing-btn-danger:hover:not(:disabled) {
+  background: rgba(255, 61, 129, 0.28);
+  color: #fffaf4;
+}
+
+.sing-btn-danger:active:not(:disabled) {
+  box-shadow: 0 1px 0 rgba(120, 14, 54, 0.7);
+}
+
+/* Custom Bubbly Karaoke Volume Slider */
+input[type="range"].sing-fader {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
+  cursor: pointer;
 }
 
-input[type="range"].studio-fader::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, rgba(245, 158, 11, 0.35), rgba(244, 237, 225, 0.12));
-  border: 1px solid rgba(244, 237, 225, 0.1);
+input[type="range"].sing-fader::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff3d81 0%, #ffca28 55%, #2ef2a3 100%);
+  box-shadow: inset 0 2px 4px rgba(17, 8, 31, 0.55);
 }
 
-input[type="range"].studio-fader::-webkit-slider-thumb {
+input[type="range"].sing-fader::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 22px;
-  height: 28px;
-  margin-top: -12px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #faf6ee 0%, #c8bca8 100%);
-  border: 1px solid #0b0a09;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65), inset 0 1px 0 #ffffff;
-  cursor: pointer;
+  width: 26px;
+  height: 26px;
+  margin-top: -8px;
+  border-radius: 999px;
+  background: #fffaf4;
+  border: 3px solid #ff3d81;
+  box-shadow:
+    0 4px 12px rgba(255, 61, 129, 0.55),
+    inset 0 2px 0 #ffffff;
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-input[type="range"].studio-fader::-moz-range-track {
-  height: 6px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, rgba(245, 158, 11, 0.35), rgba(244, 237, 225, 0.12));
-  border: 1px solid rgba(244, 237, 225, 0.1);
+input[type="range"].sing-fader::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
 }
 
-input[type="range"].studio-fader::-moz-range-thumb {
-  width: 22px;
-  height: 28px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #faf6ee 0%, #c8bca8 100%);
-  border: 1px solid #0b0a09;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
-  cursor: pointer;
+input[type="range"].sing-fader::-moz-range-track {
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff3d81 0%, #ffca28 55%, #2ef2a3 100%);
+  box-shadow: inset 0 2px 4px rgba(17, 8, 31, 0.55);
 }
 
-@keyframes floatUp {
+input[type="range"].sing-fader::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #fffaf4;
+  border: 3px solid #ff3d81;
+  box-shadow: 0 4px 12px rgba(255, 61, 129, 0.55);
+}
+
+/* Musical Keyframes */
+@keyframes floatCheer {
   0% {
     opacity: 0;
-    transform: translateY(28px) scale(0.75);
+    transform: translateY(30px) scale(0.55) rotate(-10deg);
   }
   16% {
     opacity: 1;
-    transform: translateY(0) scale(1.08);
+    transform: translateY(0) scale(1.18) rotate(8deg);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-130px) scale(1.04) rotate(-8deg);
   }
   80% {
-    opacity: 0.95;
-    transform: translateY(-230px) scale(1);
+    opacity: 0.92;
+    transform: translateY(-260px) scale(0.96) rotate(6deg);
   }
   100% {
     opacity: 0;
-    transform: translateY(-310px) scale(0.85);
+    transform: translateY(-340px) scale(0.75) rotate(-6deg);
   }
 }
 
-@keyframes slowSpin {
+@keyframes noteDrift {
+  0% {
+    transform: translateY(0) translateX(0) rotate(-8deg) scale(0.94);
+    opacity: 0.16;
+  }
+  50% {
+    transform: translateY(-26px) translateX(14px) rotate(10deg) scale(1.08);
+    opacity: 0.34;
+  }
+  100% {
+    transform: translateY(0) translateX(0) rotate(-8deg) scale(0.94);
+    opacity: 0.16;
+  }
+}
+
+@keyframes eqDance {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  40% {
+    transform: scaleY(1);
+  }
+  70% {
+    transform: scaleY(0.5);
+  }
+}
+
+@keyframes vinylSpin {
   from {
     transform: rotate(0deg);
   }
@@ -168,41 +325,74 @@ input[type="range"].studio-fader::-moz-range-thumb {
   }
 }
 
-@keyframes revealUp {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes onAirPulse {
+@keyframes spotlightBob {
   0%,
   100% {
-    opacity: 1;
-    box-shadow: 0 0 10px rgba(230, 57, 70, 0.85);
+    transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    opacity: 0.45;
-    box-shadow: 0 0 3px rgba(230, 57, 70, 0.3);
+    transform: translate3d(24px, -18px, 0) scale(1.08);
   }
 }
 
-.animate-float-up {
-  animation: floatUp 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@keyframes liveBeat {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 12px rgba(255, 61, 129, 0.9);
+  }
+  50% {
+    transform: scale(1.28);
+    box-shadow: 0 0 4px rgba(255, 61, 129, 0.35);
+  }
+}
+
+.animate-float-cheer {
+  animation: floatCheer 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-note-drift {
+  animation: noteDrift 6.5s ease-in-out infinite;
 }
 
 .animate-vinyl-spin {
-  animation: slowSpin 38s linear infinite;
+  animation: vinylSpin 16s linear infinite;
 }
 
-.animate-reveal {
-  animation: revealUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+.animate-spotlight {
+  animation: spotlightBob 11s ease-in-out infinite;
 }
 
-.animate-on-air {
-  animation: onAirPulse 2.4s ease-in-out infinite;
+.animate-live-beat {
+  animation: liveBeat 1.5s ease-in-out infinite;
+}
+
+.animate-eq-1 {
+  animation: eqDance 0.72s ease-in-out infinite;
+}
+.animate-eq-2 {
+  animation: eqDance 0.54s ease-in-out 0.14s infinite;
+}
+.animate-eq-3 {
+  animation: eqDance 0.84s ease-in-out 0.28s infinite;
+}
+.animate-eq-4 {
+  animation: eqDance 0.62s ease-in-out 0.08s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-note-drift,
+  .animate-vinyl-spin,
+  .animate-spotlight,
+  .animate-live-beat,
+  .animate-eq-1,
+  .animate-eq-2,
+  .animate-eq-3,
+  .animate-eq-4 {
+    animation: none !important;
+  }
+
+  .sing-btn::after {
+    display: none;
+  }
 }

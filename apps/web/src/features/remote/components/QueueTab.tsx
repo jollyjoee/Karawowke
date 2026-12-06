@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDown, ArrowUp, ArrowUpToLine, ListMusic, Trash2 } from 'lucide-react';
 import type { QueueItem } from '@ktv/shared';
+import { SING_SPRING, SingButton } from '@/components/MotionPrimitives';
 
 interface QueueTabProps {
   currentItem: QueueItem | null;
@@ -27,129 +29,148 @@ export const QueueTab: React.FC<QueueTabProps> = ({
 }) => {
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between border-b border-[#f4ede1]/10 pb-2.5">
-        <div>
-          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#faf6ee]">
-            Up Next Roster
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#fffaf4]">
+            Queue
           </h2>
-          <p className="font-mono text-[10px] tracking-[0.18em] text-[#8c7f6e] uppercase tabular-nums">
-            {String(queue.length).padStart(2, '0')} TRACKS QUEUED · AUTO BACKGROUND CACHE
-          </p>
+          <span className="pin-capsule rounded-full px-2.5 py-0.5 font-mono text-xs font-extrabold text-[#ffca28] tabular-nums">
+            {queue.length}
+          </span>
         </div>
 
         {isHost && queue.length > 0 && (
-          <button
-            type="button"
+          <SingButton
+            variant="danger"
             onClick={onClear}
-            className="inline-flex items-center gap-1.5 rounded-sm border border-[#e63946]/45 bg-[#e63946]/15 px-3 py-1.5 font-mono text-[10px] font-bold tracking-wider text-[#ff8a93] uppercase transition hover:bg-[#e63946]/25"
+            className="rounded-xl px-3 py-1.5 text-xs"
           >
-            <Trash2 className="h-3.5 w-3.5" /> Clear
-          </button>
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>Clear</span>
+          </SingButton>
         )}
       </div>
 
       {!currentItem && queue.length === 0 ? (
-        <div className="rounded-sm border border-dashed border-[#f4ede1]/14 bg-[#12100d]/70 px-6 py-12 text-center">
-          <ListMusic className="mx-auto h-8 w-8 text-[#5a5044]" />
-          <p className="mt-3 font-[family-name:var(--font-serif)] text-2xl text-[#f4ede1] italic">
-            The stage queue is open.
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={SING_SPRING}
+          className="jukebox-card flex flex-col items-center justify-center rounded-3xl border-dashed border-[#fffaf4]/16 px-6 py-14 text-center"
+        >
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#00e5ff]/18 text-[#00e5ff]">
+            <ListMusic className="h-7 w-7" />
+          </div>
+          <p className="mt-3.5 font-[family-name:var(--font-display)] text-lg font-bold text-[#fffaf4]">
+            Queue is empty
           </p>
-          <p className="mt-1 text-xs text-[#8c7f6e]">
-            Head to Search or Vault to add the next track.
-          </p>
-        </div>
+        </motion.div>
       ) : (
         <div className="space-y-2.5">
-          {queue.map((item, index) => {
-            const canRemove = isHost || item.requestedByClientId === clientId;
-            return (
-              <div key={item.id} className="deck-panel rounded-sm p-3">
-                <div className="flex items-start gap-3">
-                  <span className="vfd-amber-screen mt-0.5 flex h-7 w-8 shrink-0 items-center justify-center rounded-[2px] font-mono text-xs font-bold text-[#ffb740] tabular-nums">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
+          <AnimatePresence initial={false}>
+            {queue.map((item, index) => {
+              const canRemove = isHost || item.requestedByClientId === clientId;
+              return (
+                <motion.div
+                  key={item.id}
+                  layout
+                  initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: -30, scale: 0.94 }}
+                  transition={SING_SPRING}
+                  className="jukebox-card rounded-2xl p-3.5"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="pin-capsule mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-extrabold text-[#ffca28] tabular-nums">
+                      {index + 1}
+                    </span>
 
-                  <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 font-[family-name:var(--font-display)] text-sm leading-snug font-bold text-[#faf6ee]">
-                      {item.title}
-                    </p>
-                    <div className="mt-1 flex items-center justify-between font-mono text-[11px]">
-                      <span className="text-[#8c7f6e]">BY {item.requestedBy.toUpperCase()}</span>
-                      <span
-                        className={`font-bold tracking-wider uppercase tabular-nums ${
-                          item.downloadStatus === 'ready'
-                            ? 'text-[#34d399]'
-                            : item.downloadStatus === 'error'
-                              ? 'text-[#ff6b76]'
-                              : 'text-[#ffb740]'
-                        }`}
-                      >
-                        {item.downloadStatus === 'ready'
-                          ? 'READY'
-                          : item.downloadStatus === 'downloading'
-                            ? `FETCH ${item.downloadProgress}%`
-                            : item.downloadStatus === 'error'
-                              ? 'FAULT'
-                              : 'QUEUED'}
-                      </span>
-                    </div>
-
-                    {item.downloadStatus === 'downloading' && (
-                      <div className="vfd-screen mt-2 h-1.5 overflow-hidden rounded-[2px]">
-                        <div
-                          className="h-full bg-gradient-to-r from-[#f59e0b] to-[#34d399] transition-all duration-300"
-                          style={{ width: `${Math.max(5, item.downloadProgress)}%` }}
-                        />
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 font-[family-name:var(--font-display)] text-sm leading-snug font-semibold text-[#fffaf4]">
+                        {item.title}
+                      </p>
+                      <div className="mt-1.5 flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[#baa8d6]">{item.requestedBy}</span>
+                        <span
+                          className={`font-mono text-[11px] font-extrabold tabular-nums ${
+                            item.downloadStatus === 'ready'
+                              ? 'text-[#2ef2a3]'
+                              : item.downloadStatus === 'error'
+                                ? 'text-[#ff80ab]'
+                                : 'text-[#ffca28]'
+                          }`}
+                        >
+                          {item.downloadStatus === 'ready'
+                            ? 'Ready'
+                            : item.downloadStatus === 'downloading'
+                              ? `${item.downloadProgress}%`
+                              : item.downloadStatus === 'error'
+                                ? 'Error'
+                                : 'Queued'}
+                        </span>
                       </div>
-                    )}
-                  </div>
-                </div>
 
-                {(isHost || canRemove) && (
-                  <div className="mt-2.5 flex items-center justify-end gap-1.5 border-t border-[#f4ede1]/8 pt-2.5">
-                    {isHost && index > 0 && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => onPlayNext(item.id)}
-                          className="inline-flex items-center gap-1 rounded-sm border border-[#f59e0b]/40 bg-[#f59e0b]/12 px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider text-[#ffb740] uppercase"
-                        >
-                          <ArrowUpToLine className="h-3 w-3" /> Play Next
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onReorder(item.id, index - 1)}
-                          className="rounded-sm border border-[#f4ede1]/10 bg-[#1a1612] p-1.5 text-[#c8bca8]"
-                          aria-label="Move up"
-                        >
-                          <ArrowUp className="h-3.5 w-3.5" />
-                        </button>
-                      </>
-                    )}
-                    {isHost && index < queue.length - 1 && (
-                      <button
-                        type="button"
-                        onClick={() => onReorder(item.id, index + 1)}
-                        className="rounded-sm border border-[#f4ede1]/10 bg-[#1a1612] p-1.5 text-[#c8bca8]"
-                        aria-label="Move down"
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                    {canRemove && (
-                      <button
-                        type="button"
-                        onClick={() => onRemove(item.id)}
-                        className="inline-flex items-center gap-1 rounded-sm border border-[#e63946]/35 bg-[#e63946]/12 px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider text-[#ff8a93] uppercase"
-                      >
-                        <Trash2 className="h-3 w-3" /> Remove
-                      </button>
-                    )}
+                      {item.downloadStatus === 'downloading' && (
+                        <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#11081f]/80">
+                          <motion.div
+                            className="h-full rounded-full bg-gradient-to-r from-[#ff3d81] via-[#ffca28] to-[#2ef2a3]"
+                            initial={{ width: '5%' }}
+                            animate={{ width: `${Math.max(6, item.downloadProgress)}%` }}
+                            transition={{ duration: 0.3 }}
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
-                )}
-              </div>
-            );
-          })}
+
+                  {(isHost || canRemove) && (
+                    <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-[#fffaf4]/10 pt-2.5">
+                      {isHost && index > 0 && (
+                        <>
+                          <SingButton
+                            variant="gold"
+                            onClick={() => onPlayNext(item.id)}
+                            className="rounded-xl px-2.5 py-1.5 text-[11px]"
+                          >
+                            <ArrowUpToLine className="h-3.5 w-3.5" />
+                            <span>Next</span>
+                          </SingButton>
+                          <SingButton
+                            variant="surface"
+                            onClick={() => onReorder(item.id, index - 1)}
+                            className="h-8 w-8 rounded-xl p-0"
+                            aria-label="Move up"
+                          >
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </SingButton>
+                        </>
+                      )}
+                      {isHost && index < queue.length - 1 && (
+                        <SingButton
+                          variant="surface"
+                          onClick={() => onReorder(item.id, index + 1)}
+                          className="h-8 w-8 rounded-xl p-0"
+                          aria-label="Move down"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </SingButton>
+                      )}
+                      {canRemove && (
+                        <SingButton
+                          variant="danger"
+                          onClick={() => onRemove(item.id)}
+                          className="rounded-xl px-2.5 py-1.5 text-[11px]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Remove</span>
+                        </SingButton>
+                      )}
+                    </div>
+                  )}
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
         </div>
       )}
     </section>

@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Disc3 } from 'lucide-react';
 import type { QueueItem } from '@ktv/shared';
+import { EqualizerBars, MusicStageBackdrop, SING_SPRING } from '@/components/MotionPrimitives';
 
 interface LoadingCurtainProps {
   currentItem: QueueItem;
@@ -11,53 +13,63 @@ interface LoadingCurtainProps {
 export const LoadingCurtain: React.FC<LoadingCurtainProps> = ({ currentItem }) => {
   const statusText =
     currentItem.downloadStatus === 'error'
-      ? 'TRACK LOAD FAULT'
+      ? 'Error'
       : currentItem.downloadStatus === 'downloading'
-        ? 'CACHING 720P HD STREAM TO LOCAL DECK'
-        : 'QUEUED FOR LOCAL FETCH';
+        ? 'Loading'
+        : 'Queued';
 
   return (
-    <div className="lounge-backdrop absolute inset-0 z-20 flex flex-col items-center justify-center p-12 text-center">
-      <div className="analog-grain pointer-events-none absolute inset-0" />
+    <motion.div
+      key="loading-curtain"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, scale: 1.03 }}
+      transition={{ duration: 0.3 }}
+      className="stage-backdrop absolute inset-0 z-20 flex flex-col items-center justify-center p-10 text-center"
+    >
+      <MusicStageBackdrop density="subtle" />
 
-      <div className="deck-panel relative z-10 w-full max-w-2xl rounded-md p-10">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[#f59e0b]/40 bg-[#15120e]">
-          <Disc3 className="animate-vinyl-spin h-8 w-8 text-[#ffb740]" />
+      <motion.div
+        initial={{ opacity: 0, y: 20, scale: 0.94 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: -16, scale: 0.96 }}
+        transition={SING_SPRING}
+        className="jukebox-card relative z-10 w-full max-w-xl rounded-[2rem] p-9"
+      >
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#ff3d81] via-[#ff6b6b] to-[#ffca28] text-[#11081f] shadow-[0_0_40px_rgba(255,61,129,0.5)]">
+          <Disc3 className="animate-vinyl-spin h-10 w-10 stroke-[2.2]" />
         </div>
 
-        <div className="mt-5 font-mono text-xs font-bold tracking-[0.24em] text-[#ffb740] uppercase">
-          Cueing Next Performance
-        </div>
-
-        <h2 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-extrabold tracking-tight text-[#faf6ee] lg:text-4xl">
+        <h2 className="mt-6 line-clamp-2 font-[family-name:var(--font-display)] text-3xl font-bold text-[#fffaf4] lg:text-4xl">
           {currentItem.title}
         </h2>
 
-        <p className="mt-2 font-[family-name:var(--font-serif)] text-xl text-[#c8bca8] italic">
-          Selected by {currentItem.requestedBy}
-        </p>
+        <div className="mt-3 inline-flex items-center gap-2.5 rounded-full bg-[#fffaf4]/8 px-4 py-1.5 font-[family-name:var(--font-display)] text-base font-semibold text-[#ffca28]">
+          <EqualizerBars active size="sm" />
+          <span>{currentItem.requestedBy}</span>
+        </div>
 
         <div className="mt-8">
-          <div className="mb-2 flex items-center justify-between font-mono text-xs tracking-[0.16em] uppercase tabular-nums">
-            <span className="text-[#8c7f6e]">{statusText}</span>
-            <span className="vfd-glow-mint font-bold text-[#34d399]">
-              {currentItem.downloadProgress}%
-            </span>
+          <div className="mb-2 flex items-center justify-between font-mono text-xs font-bold uppercase tabular-nums">
+            <span className="text-[#baa8d6]">{statusText}</span>
+            <span className="text-[#2ef2a3]">{currentItem.downloadProgress}%</span>
           </div>
 
-          <div className="vfd-screen h-3 overflow-hidden rounded-[2px] p-0.5">
-            <div
-              className="h-full rounded-[1px] bg-gradient-to-r from-[#f59e0b] to-[#34d399] transition-all duration-300"
-              style={{ width: `${Math.max(4, currentItem.downloadProgress)}%` }}
+          <div className="h-3.5 overflow-hidden rounded-full bg-[#11081f]/90 p-0.5 ring-1 ring-[#fffaf4]/12">
+            <motion.div
+              className="h-full rounded-full bg-gradient-to-r from-[#ff3d81] via-[#ffca28] to-[#2ef2a3]"
+              initial={{ width: '4%' }}
+              animate={{ width: `${Math.max(5, currentItem.downloadProgress)}%` }}
+              transition={{ duration: 0.35, ease: 'easeOut' }}
             />
           </div>
 
           {currentItem.errorMessage && (
-            <p className="mt-4 font-mono text-xs text-[#ff6b76]">{currentItem.errorMessage}</p>
+            <p className="mt-4 font-mono text-xs text-[#ff80ab]">{currentItem.errorMessage}</p>
           )}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };
 
