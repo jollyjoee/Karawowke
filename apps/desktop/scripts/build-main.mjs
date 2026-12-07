@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
@@ -18,5 +19,11 @@ await esbuild.build({
     js: 'import { createRequire as __ktvCreateRequire } from "node:module"; const require = __ktvCreateRequire(import.meta.url);',
   },
 });
+
+const iconSrc = path.join(desktopRoot, 'assets/icon.png');
+const iconDest = path.join(desktopRoot, 'dist/icon.png');
+if (fs.existsSync(iconSrc)) {
+  fs.copyFileSync(iconSrc, iconDest);
+}
 
 console.log('[desktop] Built dist/main.mjs');

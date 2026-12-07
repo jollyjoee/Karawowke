@@ -4,6 +4,7 @@ executableName: karawowke
 copyright: Copyright © 2026 Karawowke
 directories:
   output: release
+  buildResources: assets
 files:
   - dist/**/*
   - package.json
@@ -16,6 +17,7 @@ publish:
   repo: Karawowke
   releaseType: release
 linux:
+  icon: assets/icon.png
   target:
     - AppImage
   category: AudioVideo
@@ -29,6 +31,7 @@ linux:
         - "**/*"
         - "!*.exe"
 win:
+  icon: assets/icon.ico
   target:
     - target: nsis
       arch:
@@ -46,8 +49,11 @@ nsis:
   createStartMenuShortcut: true
   runAfterFinish: true
   shortcutName: Karawowke
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
   artifactName: "Karawowke-Setup-${version}.${ext}"
 mac:
+  icon: assets/icon.png
   target:
     - dmg
   category: public.app-category.music

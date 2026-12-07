@@ -386,6 +386,8 @@ async function createAppWindow(): Promise<void> {
 
   buildAppMenu(runningDaemon);
 
+  const windowIconPath = path.join(__dirname, 'icon.png');
+
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 760,
@@ -393,6 +395,7 @@ async function createAppWindow(): Promise<void> {
     minHeight: 600,
     backgroundColor: '#11081f',
     title: 'Karawowke',
+    ...(fs.existsSync(windowIconPath) ? { icon: windowIconPath } : {}),
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
