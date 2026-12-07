@@ -1,3 +1,4 @@
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +11,10 @@ import {
   powerSaveBlocker,
   shell,
 } from 'electron';
+import electronUpdater from 'electron-updater';
 import { type RunningDaemon, startDaemon } from '@ktv/pi-daemon/daemon';
+
+const { autoUpdater } = electronUpdater;
 
 // Enable hands-free unmuted video playback just like Raspberry Pi Chromium Kiosk Mode
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -22,7 +26,15 @@ let mainWindow: BrowserWindow | null = null;
 let runningDaemon: RunningDaemon | null = null;
 let powerBlockerId: number | null = null;
 
-function resolveBundledBinary(name: 'yt-dlp' | 'ffmpeg'): string {
+let pendingUpdateVersion: string | null = null;
+let initialUpdateTimeout: ReturnType<typeof setTimeout> | null = null;
+let periodicUpdateInterval: ReturnType<typeof setInterval> | null = null;
+let idleInstallInterval: ReturnType<typeof setInterval> | null = null;
+let ytdlpUpdateInterval: ReturnType<typeof setInterval> | null = null;
+
+type BundledBinaryName = 'yt-dlp' | 'ffmpeg' | 'ffprobe' | 'deno';
+
+function findBundledBinaryPath(name: BundledBinaryName): string | null {
   const exe = process.platform === 'win32' ? `${name}.exe` : name;
   const candidates = [
     path.join(process.resourcesPath, 'bin', exe),
@@ -42,7 +54,234 @@ function resolveBundledBinary(name: 'yt-dlp' | 'ffmpeg'): string {
     }
   }
 
-  return name;
+  return null;
+}
+
+function resolveBundledBinary(name: BundledBinaryName): string {
+  return findBundledBinaryPath(name) ?? name;
+}
+
+function readYtdlpVersion(binPath: string): string | null {
+  try {
+    const out = execFileSync(binPath, ['--version'], {
+      encoding: 'utf8',
+      timeout: 5000,
+      windowsHide: true,
+    });
+    return out.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+function prepareWritableYtdlp(): string {
+  const bundled = findBundledBinaryPath('yt-dlp');
+  if (!bundled) return 'yt-dlp';
+
+  const exe = process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp';
+  const targetDir = path.join(app.getPath('userData'), 'bin');
+  const targetPath = path.join(targetDir, exe);
+
+  try {
+    fs.mkdirSync(targetDir, { recursive: true });
+
+    let shouldCopy = !fs.existsSync(targetPath);
+    if (!shouldCopy) {
+      const bundledVer = readYtdlpVersion(bundled);
+      const targetVer = readYtdlpVersion(targetPath);
+      if (!targetVer || (bundledVer && bundledVer > targetVer)) {
+        shouldCopy = true;
+      }
+    }
+
+    if (shouldCopy) {
+      fs.copyFileSync(bundled, targetPath);
+    }
+
+    if (process.platform !== 'win32') {
+      try {
+        fs.chmodSync(targetPath, 0o755);
+      } catch {
+        // Ignore
+      }
+    }
+
+    return targetPath;
+  } catch (err) {
+    console.warn('[desktop] Could not stage writable yt-dlp copy:', err);
+    return bundled;
+  }
+}
+
+function runYtdlpSelfUpdate(ytdlpBin: string): void {
+  if (!fs.existsSync(ytdlpBin)) return;
+
+  try {
+    const child = spawn(ytdlpBin, ['-U'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+    });
+
+    let logOut = '';
+    child.stdout.on('data', (chunk: Buffer) => {
+      logOut = (logOut + chunk.toString('utf8')).slice(-1000);
+    });
+    child.stderr.on('data', (chunk: Buffer) => {
+      logOut = (logOut + chunk.toString('utf8')).slice(-1000);
+    });
+
+    const timer = setTimeout(() => {
+      child.kill();
+    }, 90_000);
+
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      console.warn('[yt-dlp -U] failed to start:', err.message);
+    });
+
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      if (logOut.trim()) {
+        console.log(`[yt-dlp -U] exit=${code ?? 'unknown'}: ${logOut.trim()}`);
+      }
+    });
+  } catch (err) {
+    console.warn('[yt-dlp -U] error:', err);
+  }
+}
+
+function isAutoUpdateSupported(): boolean {
+  if (!app.isPackaged) return false;
+  if (process.platform === 'linux' && !process.env.APPIMAGE) return false;
+  return true;
+}
+
+function startIdleInstallWatcher(daemon: RunningDaemon): void {
+  if (idleInstallInterval) {
+    clearInterval(idleInstallInterval);
+  }
+
+  idleInstallInterval = setInterval(() => {
+    const state = daemon.roomState.getState();
+    if (state.status === 'idle' && state.currentItem === null && state.queue.length === 0) {
+      if (idleInstallInterval) {
+        clearInterval(idleInstallInterval);
+        idleInstallInterval = null;
+      }
+
+      daemon.roomState.announce({
+        level: 'info',
+        title: '🔄 Updating Karawowke…',
+        description: 'Back in a few seconds',
+        durationMs: 5000,
+      });
+
+      setTimeout(() => {
+        autoUpdater.quitAndInstall(true, true);
+      }, 4000);
+    }
+  }, 30_000);
+}
+
+function setupAutoUpdates(daemon: RunningDaemon): void {
+  if (!isAutoUpdateSupported()) return;
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.logger = console;
+
+  autoUpdater.on('error', (err) => {
+    console.warn('[autoUpdater] error:', err?.message ?? err);
+  });
+
+  autoUpdater.on('update-downloaded', (info) => {
+    pendingUpdateVersion = info.version;
+    console.log(`[autoUpdater] Downloaded update ${info.version}; waiting for idle room`);
+    startIdleInstallWatcher(daemon);
+  });
+
+  const checkSilently = async (): Promise<void> => {
+    try {
+      await autoUpdater.checkForUpdates();
+    } catch (err) {
+      console.warn('[autoUpdater] check failed:', err);
+    }
+  };
+
+  initialUpdateTimeout = setTimeout(() => {
+    void checkSilently();
+  }, 15_000);
+
+  periodicUpdateInterval = setInterval(() => {
+    void checkSilently();
+  }, 4 * 60 * 60 * 1000);
+}
+
+async function handleManualUpdateCheck(): Promise<void> {
+  if (!isAutoUpdateSupported()) {
+    await dialog.showMessageBox({
+      type: 'info',
+      title: 'Check for Updates',
+      message: 'Automatic updates are only available in the installed app.',
+      detail: `Current version: ${app.getVersion()}`,
+    });
+    return;
+  }
+
+  if (pendingUpdateVersion) {
+    await dialog.showMessageBox({
+      type: 'info',
+      title: 'Update Ready',
+      message: `Version ${pendingUpdateVersion} is ready to install.`,
+      detail: 'It will install automatically when no song is playing.',
+    });
+    return;
+  }
+
+  try {
+    const result = await autoUpdater.checkForUpdates();
+    const nextVersion = result?.updateInfo?.version;
+    if (nextVersion && nextVersion !== app.getVersion()) {
+      await dialog.showMessageBox({
+        type: 'info',
+        title: 'Update Found',
+        message: `Downloading version ${nextVersion}…`,
+        detail: 'It will install automatically when no song is playing.',
+      });
+    } else {
+      await dialog.showMessageBox({
+        type: 'info',
+        title: 'Up to Date',
+        message: `You're on the latest version (${app.getVersion()}) ✅`,
+      });
+    }
+  } catch {
+    await dialog.showMessageBox({
+      type: 'warning',
+      title: 'Check for Updates',
+      message: "Couldn't check for updates right now.",
+      detail: "Make sure you're connected to the internet and try again.",
+    });
+  }
+}
+
+function clearBackgroundTimers(): void {
+  if (initialUpdateTimeout) {
+    clearTimeout(initialUpdateTimeout);
+    initialUpdateTimeout = null;
+  }
+  if (periodicUpdateInterval) {
+    clearInterval(periodicUpdateInterval);
+    periodicUpdateInterval = null;
+  }
+  if (idleInstallInterval) {
+    clearInterval(idleInstallInterval);
+    idleInstallInterval = null;
+  }
+  if (ytdlpUpdateInterval) {
+    clearInterval(ytdlpUpdateInterval);
+    ytdlpUpdateInterval = null;
+  }
 }
 
 function buildAppMenu(daemon: RunningDaemon): void {
@@ -57,7 +296,7 @@ function buildAppMenu(daemon: RunningDaemon): void {
       label: 'Karawowke',
       submenu: [
         {
-          label: 'Toggle Fullscreen TV Mode',
+          label: 'Full Screen',
           accelerator: 'F11',
           click: () => {
             if (mainWindow) {
@@ -66,29 +305,27 @@ function buildAppMenu(daemon: RunningDaemon): void {
           },
         },
         {
-          label: 'Open Pocket Remote in Browser',
+          label: 'Open Phone Remote',
           click: () => void shell.openExternal(lanUrl),
         },
         {
-          label: 'Show Room Connection Info',
+          label: 'Connection Info',
           click: () => {
             void dialog.showMessageBox({
               type: 'info',
-              title: 'Karawowke — Room Deck Info',
-              message: `Room PIN: ${settings.roomPin}  |  Host PIN: ${settings.hostPin}`,
+              title: 'Karawowke — Connection Info',
+              message: 'Scan the QR code on the TV with your phone 📱',
               detail: [
-                `Phone Wi-Fi URL: ${lanUrl}`,
-                `Local Cache Dir: ${daemon.config.cacheDir}`,
-                `yt-dlp: ${daemon.preflight.ytdlpAvailable ? `OK (${daemon.preflight.ytdlpVersion})` : 'Missing (install yt-dlp)'}`,
-                `ffmpeg: ${daemon.preflight.ffmpegAvailable ? 'OK' : 'Missing'} | Pitch Shift: ${
-                  daemon.preflight.pitchShiftSupported ? 'Enabled' : 'Disabled (install ffmpeg with librubberband)'
-                }`,
+                `Phone link: ${lanUrl}`,
+                `Version: ${app.getVersion()}`,
+                `Song downloads: ${daemon.preflight.ytdlpAvailable ? 'Working' : 'Not working'}`,
+                `Key change: ${daemon.preflight.pitchShiftSupported ? 'Available' : 'Not available'}`,
               ].join('\n'),
             });
           },
         },
         {
-          label: 'Open Cached Songs Folder',
+          label: 'Open Songs Folder',
           click: () => void shell.openPath(daemon.config.cacheDir),
         },
         { type: 'separator' },
@@ -96,6 +333,14 @@ function buildAppMenu(daemon: RunningDaemon): void {
           label: 'Reload TV Player',
           accelerator: 'CmdOrCtrl+Shift+R',
           click: () => mainWindow?.reload(),
+        },
+        {
+          label: 'Check for Updates…',
+          click: () => void handleManualUpdateCheck(),
+        },
+        {
+          label: `Version ${app.getVersion()}`,
+          enabled: false,
         },
         { type: 'separator' },
         { role: 'quit', label: 'Quit Karawowke' },
@@ -118,14 +363,21 @@ async function createAppWindow(): Promise<void> {
   const cacheDir = path.join(app.getPath('userData'), 'ktv-cache');
   const port = Number.parseInt(process.env.PORT ?? '4000', 10) || 4000;
 
+  const ytdlpBin = process.env.YTDLP_BIN?.trim() || prepareWritableYtdlp();
+  const ffmpegBin = process.env.FFMPEG_BIN?.trim() || resolveBundledBinary('ffmpeg');
+  const bundledDeno = findBundledBinaryPath('deno');
+  const ytdlpJsRuntime =
+    process.env.YTDLP_JS_RUNTIME?.trim() || (bundledDeno ? `deno:${bundledDeno}` : 'node');
+
   runningDaemon = await startDaemon({
     port,
     host: '0.0.0.0',
     cacheDir,
     staticWebDir,
     webPort: port,
-    ytdlpBin: process.env.YTDLP_BIN?.trim() || resolveBundledBinary('yt-dlp'),
-    ffmpegBin: process.env.FFMPEG_BIN?.trim() || resolveBundledBinary('ffmpeg'),
+    ytdlpBin,
+    ytdlpJsRuntime,
+    ffmpegBin,
     isDev: !app.isPackaged,
   });
 
@@ -150,6 +402,14 @@ async function createAppWindow(): Promise<void> {
   });
 
   await mainWindow.loadURL(`http://127.0.0.1:${port}/player`);
+
+  // Keep the user-writable yt-dlp binary fresh without requiring an app rebuild
+  runYtdlpSelfUpdate(ytdlpBin);
+  ytdlpUpdateInterval = setInterval(() => {
+    runYtdlpSelfUpdate(ytdlpBin);
+  }, 24 * 60 * 60 * 1000);
+
+  setupAutoUpdates(runningDaemon);
 
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -185,6 +445,7 @@ if (!gotLock) {
   });
 
   app.on('before-quit', async (event) => {
+    clearBackgroundTimers();
     if (powerBlockerId !== null && powerSaveBlocker.isStarted(powerBlockerId)) {
       powerSaveBlocker.stop(powerBlockerId);
       powerBlockerId = null;

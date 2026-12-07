@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Music, Play, QrCode } from 'lucide-react';
+import { Play } from 'lucide-react';
 import type { SongMetadata } from '@ktv/shared';
 import {
   BrandMark,
@@ -11,11 +11,10 @@ import {
   SING_SPRING,
 } from '@/components/MotionPrimitives';
 import { QrCodeCanvas } from '@/components/QrCodeCanvas';
-import { StatusLamp, VfdReadout } from '@/components/VfdReadout';
+import { StatusLamp } from '@/components/VfdReadout';
 import { formatDuration } from '@/lib/format';
 
 interface AttractScreenProps {
-  roomPin: string;
   qrTargetUrl: string;
   favorites: SongMetadata[];
   isConnected: boolean;
@@ -35,17 +34,20 @@ const FavoriteCatalogCard = React.memo<{
     whileHover={{ y: -4, scale: 1.025 }}
     whileTap={{ scale: 0.96, y: 1 }}
     onClick={() => onSelect(song)}
-    className="sing-btn jukebox-card group flex cursor-pointer items-center gap-3.5 rounded-2xl p-3 text-left hover:border-[#ffca28]/70"
+    className="sing-btn jukebox-card group flex cursor-pointer items-center gap-3.5 rounded-2xl p-3 text-left hover:border-[#ffca28]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e5ff]"
   >
     <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-xl border border-[#fffaf4]/12 bg-[#11081f]">
       <img
         src={song.thumbnailUrl || `https://i.ytimg.com/vi/${song.videoId}/hqdefault.jpg`}
         alt=""
-        className="h-full w-full object-cover transition duration-300 group-hover:scale-110"
+        width={96}
+        height={56}
+        loading="lazy"
+        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
       />
-      <div className="absolute inset-0 flex items-center justify-center bg-[#11081f]/50 opacity-0 transition duration-200 group-hover:opacity-100">
+      <div className="absolute inset-0 flex items-center justify-center bg-[#11081f]/50 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#ff3d81] text-[#fffaf4] shadow-[0_0_18px_rgba(255,61,129,0.75)]">
-          <Play className="ml-0.5 h-4 w-4 fill-current" />
+          <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
         </span>
       </div>
     </div>
@@ -55,7 +57,7 @@ const FavoriteCatalogCard = React.memo<{
         {song.title}
       </p>
       <div className="mt-1 flex items-center gap-2 text-xs text-[#baa8d6]">
-        <span className="truncate">{song.channel}</span>
+        <span className="min-w-0 truncate">{song.channel}</span>
         {song.durationSec > 0 && (
           <span className="shrink-0 font-mono text-[11px] font-bold text-[#ffca28] tabular-nums">
             {formatDuration(song.durationSec)}
@@ -68,7 +70,6 @@ const FavoriteCatalogCard = React.memo<{
 FavoriteCatalogCard.displayName = 'FavoriteCatalogCard';
 
 export const AttractScreen: React.FC<AttractScreenProps> = ({
-  roomPin,
   qrTargetUrl,
   favorites,
   isConnected,
@@ -96,20 +97,17 @@ export const AttractScreen: React.FC<AttractScreenProps> = ({
       >
         <BrandMark size="md" />
 
-        <div className="flex items-center gap-3">
-          <StatusLamp
-            active={isConnected}
-            activeLabel="Ready"
-            inactiveLabel="Connecting"
-            tone="mint"
-          />
-          <VfdReadout label="PIN" value={roomPin} tone="amber" />
-        </div>
+        <StatusLamp
+          active={isConnected}
+          activeLabel="Ready"
+          inactiveLabel="Connecting…"
+          tone="mint"
+        />
       </motion.header>
 
       {/* Main Split */}
       <section className="relative z-10 grid flex-1 grid-cols-1 items-center gap-10 py-6 lg:grid-cols-12">
-        {/* Left: Favorites */}
+        {/* Left: Popular songs */}
         <div className="flex flex-col justify-center lg:col-span-7">
           <motion.div
             initial={{ opacity: 0, x: -16 }}
@@ -117,9 +115,10 @@ export const AttractScreen: React.FC<AttractScreenProps> = ({
             transition={{ ...SING_SPRING, delay: 0.08 }}
             className="mb-4 flex items-center gap-3"
           >
-            <h2 className="font-[family-name:var(--font-display)] text-3xl font-bold text-[#fffaf4] xl:text-4xl">
-              Favorites
-            </h2>
+            <h1 className="flex items-center gap-2.5 font-[family-name:var(--font-display)] text-3xl font-bold text-balance text-[#fffaf4] xl:text-4xl">
+              <span aria-hidden="true">🔥</span>
+              <span>Popular here</span>
+            </h1>
             {favorites.length > 0 && (
               <span className="mint-capsule rounded-full px-3 py-0.5 font-mono text-xs font-extrabold text-[#2ef2a3] tabular-nums">
                 {favorites.length}
@@ -134,11 +133,11 @@ export const AttractScreen: React.FC<AttractScreenProps> = ({
               transition={{ ...SING_SPRING, delay: 0.14 }}
               className="jukebox-card flex flex-col items-center justify-center rounded-3xl border-dashed border-[#fffaf4]/18 px-8 py-16 text-center"
             >
-              <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-[#ff3d81]/25 to-[#ffca28]/25 text-[#ffca28]">
-                <Music className="h-8 w-8" />
-              </div>
+              <span aria-hidden="true" className="text-5xl leading-none">
+                🎤
+              </span>
               <p className="mt-4 font-[family-name:var(--font-display)] text-2xl font-bold text-[#fffaf4]">
-                No favorites yet
+                Songs you sing will show up here
               </p>
               <EqualizerBars active size="md" className="mt-4" />
             </motion.div>
@@ -167,8 +166,8 @@ export const AttractScreen: React.FC<AttractScreenProps> = ({
             <div className="pointer-events-none absolute -top-16 left-1/2 h-40 w-56 -translate-x-1/2 rounded-full bg-[#ff3d81]/22 blur-3xl" />
 
             <div className="relative flex items-center justify-center gap-2 font-[family-name:var(--font-display)] text-2xl font-bold text-[#fffaf4]">
-              <QrCode className="h-6 w-6 text-[#ffca28]" />
-              <span>Scan to Sing</span>
+              <span aria-hidden="true">📱</span>
+              <span>Scan to sing</span>
             </div>
 
             <motion.div
@@ -179,18 +178,9 @@ export const AttractScreen: React.FC<AttractScreenProps> = ({
               <QrCodeCanvas value={qrTargetUrl} size={228} className="p-0 shadow-none" />
             </motion.div>
 
-            <p className="mt-4 truncate font-mono text-xs font-semibold text-[#00e5ff]">
+            <p className="mt-4 min-w-0 truncate font-mono text-xs font-semibold text-[#00e5ff]">
               {displayUrl}
             </p>
-
-            <div className="pin-capsule mt-5 flex items-center justify-between rounded-2xl px-5 py-3">
-              <span className="font-[family-name:var(--font-display)] text-sm font-semibold text-[#baa8d6] uppercase">
-                PIN
-              </span>
-              <span className="font-mono text-3xl font-extrabold tracking-[0.2em] text-[#ffca28] tabular-nums">
-                {roomPin}
-              </span>
-            </div>
           </div>
         </motion.div>
       </section>

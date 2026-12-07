@@ -15,7 +15,31 @@ export interface FloatingReaction {
   reaction: ReactionType;
   senderName: string;
   ts: number;
-  offsetX: number;
+  xPct: number;
+  yPct: number;
+  rotate: number;
+}
+
+function pickRandomCheerPlacement(): { xPct: number; yPct: number; rotate: number } {
+  let xPct = 6 + Math.random() * 88;
+  let yPct = 8 + Math.random() * 77;
+
+  // Avoid the bottom-center karaoke lyrics area (x: 18-82%, y: 58-92%)
+  let tries = 0;
+  while (xPct >= 18 && xPct <= 82 && yPct >= 58 && yPct <= 92 && tries < 10) {
+    xPct = 6 + Math.random() * 88;
+    yPct = 8 + Math.random() * 77;
+    tries += 1;
+  }
+  if (xPct >= 18 && xPct <= 82 && yPct >= 58 && yPct <= 92) {
+    yPct = 8 + Math.random() * 42;
+  }
+
+  return {
+    xPct: Math.round(xPct * 10) / 10,
+    yPct: Math.round(yPct * 10) / 10,
+    rotate: Math.round((Math.random() - 0.5) * 36),
+  };
 }
 
 export interface PlayerCommandEvent {
@@ -203,12 +227,13 @@ export function useKtvSocket(options: UseKtvSocketOptions) {
             break;
 
           case 'reaction': {
+            const placement = pickRandomCheerPlacement();
             const reaction: FloatingReaction = {
               id: msg.id,
               reaction: msg.reaction,
               senderName: msg.senderName,
               ts: msg.ts,
-              offsetX: Math.round((Math.random() - 0.5) * 90),
+              ...placement,
             };
             setReactions((prev) => [...prev.slice(-12), reaction]);
             setTimeout(() => {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertTriangle, Loader2, Pause, Play, WifiOff } from 'lucide-react';
+import { Loader2, Pause, WifiOff } from 'lucide-react';
 import type {
   CachedCatalogResponse,
   DaemonHealth,
@@ -27,11 +27,11 @@ import { formatPitch } from '@/lib/format';
 import { useKtvSocket } from '@/lib/use-ktv-socket';
 
 const SPONSOR_LABELS: Record<SponsorSegment['category'], string> = {
-  intro: 'Skipped intro',
-  outro: 'Skipped outro',
-  sponsor: 'Skipped sponsor',
-  selfpromo: 'Skipped promo',
-  music_offtopic: 'Skipped non-music',
+  intro: '⏩ Skipped the intro',
+  outro: '⏩ Skipped the ending',
+  sponsor: '⏩ Skipped an ad',
+  selfpromo: '⏩ Skipped a promo',
+  music_offtopic: '⏩ Skipped the talking',
 };
 
 function TvPlayerContent() {
@@ -341,7 +341,7 @@ function TvPlayerContent() {
 
   const handleVideoError = () => {
     if (!currentItem) return;
-    const msg = 'Unable to play track';
+    const msg = "😕 Can't play this one";
     setVideoError(msg);
     send({
       type: 'player:trackError',
@@ -366,11 +366,11 @@ function TvPlayerContent() {
               transition={SING_SPRING}
               className="pin-capsule fixed top-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-full px-5 py-2 font-[family-name:var(--font-display)] text-sm font-bold text-[#ffca28] shadow-2xl backdrop-blur-md"
             >
-              <WifiOff className="h-4 w-4 animate-pulse" />
+              <WifiOff className="h-4 w-4 animate-pulse" aria-hidden="true" />
               <span>
                 {connectionStatus === 'connecting' || connectionStatus === 'authenticating'
-                  ? 'Connecting...'
-                  : 'Reconnecting...'}
+                  ? 'Connecting…'
+                  : 'Reconnecting…'}
               </span>
             </motion.div>
           )}
@@ -380,7 +380,6 @@ function TvPlayerContent() {
           {isIdle ? (
             <AttractScreen
               key="attract"
-              roomPin={roomPin}
               qrTargetUrl={qrTargetUrl}
               favorites={favorites}
               isConnected={connectionStatus === 'connected'}
@@ -424,17 +423,19 @@ function TvPlayerContent() {
                     exit={{ opacity: 0 }}
                     whileTap={{ scale: 0.96 }}
                     onClick={() => void attemptPlay()}
-                    className="absolute inset-0 z-30 flex cursor-pointer flex-col items-center justify-center bg-[#11081f]/80 p-8 text-center backdrop-blur-md"
+                    className="absolute inset-0 z-30 flex cursor-pointer flex-col items-center justify-center bg-[#11081f]/80 p-8 text-center backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e5ff]"
                   >
                     <motion.div
                       whileHover={{ scale: 1.1 }}
                       transition={SING_SPRING}
-                      className="flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-br from-[#ff3d81] to-[#ffca28] text-[#11081f] shadow-[0_0_60px_rgba(255,61,129,0.65)]"
+                      aria-hidden="true"
+                      className="flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-br from-[#ff3d81] to-[#ffca28] text-5xl shadow-[0_0_60px_rgba(255,61,129,0.65)]"
                     >
-                      <Play className="ml-1.5 h-12 w-12 fill-current" />
+                      🎤
                     </motion.div>
-                    <span className="mt-6 font-[family-name:var(--font-display)] text-4xl font-bold text-[#fffaf4]">
-                      Tap to Play
+                    <span className="mt-6 flex items-center gap-2 font-[family-name:var(--font-display)] text-4xl font-bold text-[#fffaf4]">
+                      <span aria-hidden="true">▶️</span>
+                      <span>Tap to start</span>
                     </span>
                   </motion.button>
                 )}
@@ -460,10 +461,10 @@ function TvPlayerContent() {
                       initial={{ scale: 0.9, y: 14 }}
                       animate={{ scale: 1, y: 0 }}
                       transition={SING_SPRING}
+                      role="alert"
                       className="jukebox-card max-w-md rounded-3xl border-[#ff3d81]/50 p-8"
                     >
-                      <AlertTriangle className="mx-auto h-12 w-12 text-[#ff3d81]" />
-                      <h2 className="mt-4 font-[family-name:var(--font-display)] text-2xl font-bold text-[#fffaf4]">
+                      <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#fffaf4]">
                         {videoError}
                       </h2>
                       <p className="mt-3 font-mono text-xs font-bold text-[#ffca28] uppercase">
@@ -491,7 +492,7 @@ function TvPlayerContent() {
                       transition={SING_SPRING}
                       className="jukebox-card flex items-center gap-4 rounded-full px-10 py-5"
                     >
-                      <Pause className="h-9 w-9 text-[#ffca28]" />
+                      <Pause className="h-9 w-9 text-[#ffca28]" aria-hidden="true" />
                       <span className="font-[family-name:var(--font-display)] text-3xl font-bold text-[#fffaf4]">
                         Paused
                       </span>
@@ -517,7 +518,7 @@ function TvPlayerContent() {
                       transition={SING_SPRING}
                       className="mint-capsule flex items-center gap-4 rounded-full px-8 py-4 backdrop-blur-md"
                     >
-                      <Loader2 className="h-7 w-7 animate-spin text-[#2ef2a3]" />
+                      <Loader2 className="h-7 w-7 animate-spin text-[#2ef2a3]" aria-hidden="true" />
                       <span className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#fffaf4]">
                         Key {formatPitch(state.pitchSemitones)}
                       </span>
@@ -530,7 +531,6 @@ function TvPlayerContent() {
                 currentItem={currentItem}
                 nextItem={nextItem}
                 state={state}
-                roomPin={roomPin}
                 qrTargetUrl={qrTargetUrl}
                 hudVisible={hudVisible}
                 showUpNext={showUpNext}

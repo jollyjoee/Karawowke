@@ -80,7 +80,6 @@ export class RoomStateManager {
       pitchShiftSupported: this.pitchShifter.isSupported,
       pitchProcessing: this.pitchProcessing,
       showCornerQr: settings.showCornerQr,
-      guestCanSkip: settings.guestCanSkip,
       roomPin: settings.roomPin,
       queue: this.queue.map((item) => ({ ...item })),
       serverTimeMs: Date.now(),
@@ -106,25 +105,16 @@ export class RoomStateManager {
     const provided = (pin ?? '').trim();
 
     if (role === 'player') {
-      // Allow local kiosk loopback without PIN; remote player requires Room PIN
-      if (isLoopback || provided === settings.roomPin || provided === settings.hostPin) {
+      if (isLoopback || provided === settings.roomPin) {
         return { ok: true };
       }
-      return { ok: false, message: 'Player authentication requires loopback or Room PIN' };
+      return { ok: false, message: 'Scan the QR code on the TV to connect' };
     }
 
-    if (role === 'host') {
-      if (provided === settings.hostPin) {
-        return { ok: true };
-      }
-      return { ok: false, message: 'Invalid Host PIN' };
-    }
-
-    // Guest accepts either Room PIN or Host PIN
-    if (provided === settings.roomPin || provided === settings.hostPin) {
+    if (provided === settings.roomPin) {
       return { ok: true };
     }
-    return { ok: false, message: 'Invalid Room PIN' };
+    return { ok: false, message: 'Scan the QR code on the TV to connect' };
   }
 
   public handleBeforeDownload(videoId: string): void {
@@ -239,8 +229,8 @@ export class RoomStateManager {
 
     this.emitToast({
       level: 'error',
-      title: 'Download failed',
-      description: matching[0] ? `${matching[0].title}: ${errorMessage}` : errorMessage,
+      title: '😕 Couldn\'t get that song',
+      description: matching[0]?.title,
       durationMs: 6000,
     });
 
@@ -263,36 +253,24 @@ export class RoomStateManager {
         return;
 
       case 'queue:remove':
-        this.removeFromQueue(session, message.itemId);
+        this.removeFromQueue(message.itemId);
         return;
 
       case 'queue:reorder':
-        if (session.role !== 'host') {
-          this.sendUnauthorized(session.clientId, 'Only Host can reorder the queue');
-          return;
-        }
         this.reorderQueue(message.itemId, message.targetIndex);
         return;
 
       case 'queue:playNext':
-        if (session.role !== 'host') {
-          this.sendUnauthorized(session.clientId, 'Only Host can move songs to Play Next');
-          return;
-        }
         this.reorderQueue(message.itemId, 0);
         return;
 
       case 'queue:clear':
-        if (session.role !== 'host') {
-          this.sendUnauthorized(session.clientId, 'Only Host can clear the queue');
-          return;
-        }
         this.queue = [];
         this.syncBackgroundDownloads();
         this.emitToast({
           level: 'warning',
-          title: 'Queue cleared',
-          description: `Cleared by ${session.nickname}`,
+          title: '🧹 Queue cleared',
+          description: `by ${session.nickname}`,
         });
         this.broadcastState();
         return;
@@ -338,21 +316,13 @@ export class RoomStateManager {
         return;
 
       case 'player:skip': {
-        const settings = this.db.getAppSettings();
-        const isOwnTrack =
-          this.currentItem?.requestedByClientId !== undefined &&
-          this.currentItem.requestedByClientId === session.clientId;
-        if (session.role !== 'host' && session.role !== 'player' && !settings.guestCanSkip && !isOwnTrack) {
-          this.sendUnauthorized(session.clientId, 'Skipping other guests’ songs is restricted to Host mode');
-          return;
-        }
         if (this.currentItem) {
           const skippedTitle = this.currentItem.title;
           this.advanceToNextTrack();
           this.emitToast({
             level: 'info',
-            title: 'Skipped track',
-            description: `${skippedTitle} (by ${session.nickname})`,
+            title: '⏭️ Skipped',
+            description: `${skippedTitle} · by ${session.nickname}`,
           });
         }
         return;
@@ -376,7 +346,7 @@ export class RoomStateManager {
         return;
 
       case 'player:reportProgress':
-        if (session.role !== 'player' && session.role !== 'host') return;
+        if (session.role !== 'player') return;
         this.currentTimeSec = message.currentTimeSec;
         if (message.status && this.currentItem && this.currentItem.downloadStatus === 'ready') {
           this.status = message.status;
@@ -384,21 +354,21 @@ export class RoomStateManager {
         return;
 
       case 'player:trackEnded':
-        if (session.role !== 'player' && session.role !== 'host') return;
+        if (session.role !== 'player') return;
         if (this.currentItem && this.currentItem.id === message.itemId) {
           this.advanceToNextTrack();
         }
         return;
 
       case 'player:trackError':
-        if (session.role !== 'player' && session.role !== 'host') return;
+        if (session.role !== 'player') return;
         if (this.currentItem && this.currentItem.id === message.itemId) {
           this.currentItem.downloadStatus = 'error';
           this.currentItem.errorMessage = message.message;
           this.emitToast({
             level: 'error',
-            title: 'Playback error — skipping in 5s',
-            description: `${this.currentItem.title}: ${message.message}`,
+            title: '😕 Can\'t play this one. Skipping…',
+            description: this.currentItem.title,
             durationMs: 5000,
           });
           this.broadcastState();
@@ -417,23 +387,13 @@ export class RoomStateManager {
         return;
 
       case 'settings:update':
-        if (session.role !== 'host') {
-          this.sendUnauthorized(session.clientId, 'Only Host can change room settings');
-          return;
-        }
         if (message.showCornerQr !== undefined) {
           this.db.setSetting('show_corner_qr', String(message.showCornerQr));
         }
-        if (message.guestCanSkip !== undefined) {
-          this.db.setSetting('guest_can_skip', String(message.guestCanSkip));
-        }
-        if (message.roomPin !== undefined) {
-          this.db.setSetting('room_pin', message.roomPin);
-        }
         this.emitToast({
           level: 'success',
-          title: 'Room settings updated',
-          description: `Updated by ${session.nickname}`,
+          title: '⚙️ Settings saved',
+          description: `by ${session.nickname}`,
         });
         this.broadcastState();
         return;
@@ -479,16 +439,16 @@ export class RoomStateManager {
       this.startItemAsCurrent(item);
       this.emitToast({
         level: 'success',
-        title: 'Now Playing',
-        description: `${item.title} — queued by ${item.requestedBy}`,
+        title: `🎤 ${item.requestedBy} is up!`,
+        description: item.title,
       });
     } else {
       this.queue.push(item);
       this.syncBackgroundDownloads();
       this.emitToast({
         level: 'info',
-        title: 'Added to queue',
-        description: `${item.title} — by ${item.requestedBy}`,
+        title: `➕ ${item.requestedBy} added a song`,
+        description: item.title,
       });
       this.broadcastState();
     }
@@ -533,26 +493,18 @@ export class RoomStateManager {
     this.broadcastState();
   }
 
-  private removeFromQueue(session: ClientSession, itemId: string): void {
+  private removeFromQueue(itemId: string): void {
     const idx = this.queue.findIndex((item) => item.id === itemId);
     if (idx === -1) return;
 
     const target = this.queue[idx];
     if (!target) return;
 
-    const isOwner =
-      target.requestedByClientId !== undefined &&
-      target.requestedByClientId === session.clientId;
-    if (session.role !== 'host' && !isOwner) {
-      this.sendUnauthorized(session.clientId, 'You can only remove songs that you added');
-      return;
-    }
-
     this.queue.splice(idx, 1);
     this.syncBackgroundDownloads();
     this.emitToast({
       level: 'info',
-      title: 'Removed from queue',
+      title: '🗑️ Removed from queue',
       description: target.title,
     });
     this.broadcastState();
@@ -595,6 +547,11 @@ export class RoomStateManager {
     }
 
     this.startItemAsCurrent(next);
+    this.emitToast({
+      level: 'success',
+      title: `🎤 ${next.requestedBy} is up!`,
+      description: next.title,
+    });
   }
 
   /**
@@ -650,7 +607,7 @@ export class RoomStateManager {
       this.broadcaster.sendToClient(clientId, {
         type: 'error',
         code: 'PITCH_UNSUPPORTED',
-        message: 'Key/pitch shifting is unavailable because ffmpeg lacks librubberband',
+        message: 'Key change isn\'t available on this PC',
       });
       return;
     }
@@ -751,8 +708,8 @@ export class RoomStateManager {
       });
       this.emitToast({
         level: 'error',
-        title: 'Pitch shift failed',
-        description: message,
+        title: '😕 Couldn\'t change the key',
+        description: active.title,
       });
       this.broadcastState();
     }
@@ -827,19 +784,19 @@ export class RoomStateManager {
     }
   }
 
-  private sendUnauthorized(clientId: string, message: string): void {
-    this.broadcaster.sendToClient(clientId, {
-      type: 'error',
-      code: 'UNAUTHORIZED',
-      message,
-    });
+  public announce(
+    toast: Omit<ToastMessage, 'id' | 'durationMs'> & { id?: string; durationMs?: number }
+  ): void {
+    this.emitToast(toast);
   }
 
-  private emitToast(toast: Omit<ToastMessage, 'id' | 'durationMs'> & { durationMs?: number }): void {
+  private emitToast(
+    toast: Omit<ToastMessage, 'id' | 'durationMs'> & { id?: string; durationMs?: number }
+  ): void {
     this.broadcaster.broadcast({
       type: 'toast',
       toast: {
-        id: crypto.randomUUID(),
+        id: toast.id ?? crypto.randomUUID(),
         level: toast.level,
         title: toast.title,
         description: toast.description,

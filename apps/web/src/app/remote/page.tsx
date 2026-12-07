@@ -1,12 +1,10 @@
 'use client';
 
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Crown,
   HardDrive,
   ListMusic,
-  Lock,
   Pause,
   Play,
   Search,
@@ -14,7 +12,6 @@ import {
 } from 'lucide-react';
 import type {
   CachedCatalogResponse,
-  ClientRole,
   ReactionType,
   SearchResponse,
   SongMetadata,
@@ -42,7 +39,7 @@ import { getDaemonApiUrl, getDaemonWsUrl } from '@/lib/daemon-urls';
 import { formatPitch } from '@/lib/format';
 import { useKtvSocket } from '@/lib/use-ktv-socket';
 
-const HostDrawerModal = lazy(() => import('@/features/remote/components/HostDrawerModal'));
+const SettingsSheet = lazy(() => import('@/features/remote/components/SettingsSheet'));
 
 type RemoteTab = 'search' | 'queue' | 'cached' | 'controls';
 
@@ -68,14 +65,9 @@ function MobileRemoteContent() {
   const [clientId, setClientId] = useState<string>('');
 
   const [nicknameInput, setNicknameInput] = useState<string>('');
-  const [pinInput, setPinInput] = useState<string>('');
   const [joined, setJoined] = useState<boolean>(false);
-  const [role, setRole] = useState<ClientRole>('guest');
   const [activePin, setActivePin] = useState<string>('');
-  const [hostPin, setHostPin] = useState<string>('');
-  const [showHostModal, setShowHostModal] = useState<boolean>(false);
-  const [hostPinInput, setHostPinInput] = useState<string>('');
-  const [newRoomPinInput, setNewRoomPinInput] = useState<string>('');
+  const [showSettings, setShowSettings] = useState<boolean>(false);
 
   const [activeTab, setActiveTab] = useState<RemoteTab>('search');
 
@@ -104,70 +96,47 @@ function MobileRemoteContent() {
     const savedName = window.localStorage.getItem(STORAGE_NICKNAME_KEY) ?? '';
 
     const resolvedPin = urlPin || savedPin;
-    setPinInput(resolvedPin);
+    if (urlPin) {
+      window.localStorage.setItem(STORAGE_ROOM_PIN_KEY, urlPin);
+    }
+
+    setActivePin(resolvedPin);
     setNicknameInput(savedName);
 
-    if (urlPin && savedName) {
-      setActivePin(urlPin);
-      window.localStorage.setItem(STORAGE_ROOM_PIN_KEY, urlPin);
+    if (resolvedPin && savedName) {
       setJoined(true);
     }
   }, []);
 
-  const { connectionStatus, authError, activeRole, state, toasts, send, pushToast } = useKtvSocket({
+  const { connectionStatus, authError, state, toasts, send, pushToast } = useKtvSocket({
     wsUrl,
-    role,
-    pin: role === 'host' ? hostPin : activePin,
+    role: 'guest',
+    pin: activePin,
     nickname: nicknameInput.trim() || 'Guest',
     clientId: clientId || undefined,
-    enabled: joined && Boolean(activePin || hostPin),
+    enabled: joined && Boolean(activePin),
   });
 
   useEffect(() => {
-    if (authError && role === 'guest') {
+    if (authError) {
+      window.localStorage.removeItem(STORAGE_ROOM_PIN_KEY);
+      setActivePin('');
       setJoined(false);
-    } else if (authError && role === 'host') {
-      setRole('guest');
-      setHostPin('');
-      pushToast({
-        id: `host-err-${Date.now()}`,
-        level: 'error',
-        title: authError,
-        durationMs: 3500,
-      });
     }
-  }, [authError, role, pushToast]);
-
-  const isHost = activeRole === 'host';
+  }, [authError]);
 
   const handleJoinSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
+      if (!activePin) return;
       const cleanName = nicknameInput.trim() || 'Singer';
-      const cleanPin = pinInput.trim();
-      if (!cleanPin) return;
 
       window.localStorage.setItem(STORAGE_NICKNAME_KEY, cleanName);
-      window.localStorage.setItem(STORAGE_ROOM_PIN_KEY, cleanPin);
+      window.localStorage.setItem(STORAGE_ROOM_PIN_KEY, activePin);
       setNicknameInput(cleanName);
-      setActivePin(cleanPin);
-      setRole('guest');
       setJoined(true);
     },
-    [nicknameInput, pinInput]
-  );
-
-  const handleHostUnlock = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault();
-      const pin = hostPinInput.trim();
-      if (!pin) return;
-      setHostPin(pin);
-      setRole('host');
-      setHostPinInput('');
-      setShowHostModal(false);
-    },
-    [hostPinInput]
+    [nicknameInput, activePin]
   );
 
   const handleSearch = useCallback(
@@ -190,13 +159,17 @@ function MobileRemoteContent() {
 
         const body = (await res.json()) as SearchResponse & { error?: string; detail?: string };
         if (!res.ok) {
-          throw new Error(body.error || body.detail || `Search failed (${res.status})`);
+          throw new Error(body.error || "Search isn't working right now. Try again in a moment.");
         }
 
         setSearchResults(body.items ?? []);
         setSearchSource(body.source ?? null);
       } catch (err: unknown) {
-        setSearchError(err instanceof Error ? err.message : 'Search failed');
+        setSearchError(
+          err instanceof Error
+            ? err.message
+            : "Search isn't working right now. Try again in a moment."
+        );
         setSearchResults([]);
       } finally {
         setSearching(false);
@@ -206,7 +179,7 @@ function MobileRemoteContent() {
   );
 
   const fetchCachedLibrary = useCallback(async () => {
-    if (!activePin && !hostPin) return;
+    if (!activePin) return;
     setLoadingCache(true);
     try {
       const url = new URL(`${daemonApiUrl}/api/cache`);
@@ -215,7 +188,7 @@ function MobileRemoteContent() {
         url.searchParams.set('q', debouncedCacheFilter.trim());
       }
       const res = await fetch(url.toString(), {
-        headers: { 'x-room-pin': activePin || hostPin },
+        headers: { 'x-room-pin': activePin },
       });
       if (!res.ok) return;
       const data = (await res.json()) as CachedCatalogResponse;
@@ -225,7 +198,7 @@ function MobileRemoteContent() {
     } finally {
       setLoadingCache(false);
     }
-  }, [daemonApiUrl, cacheSort, debouncedCacheFilter, activePin, hostPin]);
+  }, [daemonApiUrl, cacheSort, debouncedCacheFilter, activePin]);
 
   useEffect(() => {
     if (joined && activeTab === 'cached') {
@@ -259,20 +232,26 @@ function MobileRemoteContent() {
     [send, nicknameInput]
   );
 
+  const handleClearQueue = useCallback(() => {
+    if (!window.confirm('Clear all songs from the queue?')) return;
+    send({ type: 'queue:clear' });
+  }, [send]);
+
   const handleDeleteCachedTrack = useCallback(
     async (videoId: string) => {
-      if (!isHost || !hostPin) return;
+      if (!activePin) return;
+      if (!window.confirm('Delete this song from this PC?')) return;
       try {
         const res = await fetch(`${daemonApiUrl}/api/cache/${encodeURIComponent(videoId)}`, {
           method: 'DELETE',
-          headers: { 'x-host-pin': hostPin },
+          headers: { 'x-room-pin': activePin },
         });
         if (res.ok) {
           void fetchCachedLibrary();
           pushToast({
             id: `del-${Date.now()}`,
             level: 'info',
-            title: 'Deleted',
+            title: '🗑️ Song deleted',
             durationMs: 2500,
           });
         }
@@ -280,17 +259,12 @@ function MobileRemoteContent() {
         // Ignore
       }
     },
-    [isHost, hostPin, daemonApiUrl, fetchCachedLibrary, pushToast]
+    [activePin, daemonApiUrl, fetchCachedLibrary, pushToast]
   );
 
-  const canSkipCurrent = useMemo(() => {
-    if (!state?.currentItem) return false;
-    if (isHost) return true;
-    if (state.guestCanSkip) return true;
-    return state.currentItem.requestedByClientId === clientId;
-  }, [state, isHost, clientId]);
-
-  const showJoin = !joined || (connectionStatus === 'disconnected' && Boolean(authError));
+  const canSkipCurrent = Boolean(state?.currentItem);
+  const hasRoomKey = Boolean(activePin);
+  const showJoin = !joined || !hasRoomKey;
 
   return (
     <MotionProvider>
@@ -299,10 +273,9 @@ function MobileRemoteContent() {
           <JoinRoomScreen
             key="join-screen"
             nickname={nicknameInput}
-            pin={pinInput}
+            hasRoomKey={hasRoomKey}
             authError={authError}
             onNicknameChange={setNicknameInput}
-            onPinChange={setPinInput}
             onSubmit={handleJoinSubmit}
           />
         ) : (
@@ -320,32 +293,28 @@ function MobileRemoteContent() {
             <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#fffaf4]/10 bg-[#140926]/85 px-4 py-3 backdrop-blur-xl">
               <div className="flex min-w-0 items-center gap-2.5">
                 <BrandMark size="sm" />
-                <div className="min-w-0 border-l border-[#fffaf4]/12 pl-2.5">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`inline-block h-2 w-2 shrink-0 rounded-full ${
-                        connectionStatus === 'connected'
-                          ? 'bg-[#2ef2a3] shadow-[0_0_8px_#2ef2a3]'
-                          : 'animate-pulse bg-[#ffca28]'
-                      }`}
-                    />
-                    <span className="truncate text-xs font-bold text-[#f3e6ff]">
-                      {nicknameInput}
-                    </span>
-                  </div>
-                  <div className="font-mono text-[11px] font-extrabold text-[#ffca28] tabular-nums">
-                    {state?.roomPin ?? activePin}
-                  </div>
+                <div className="flex min-w-0 items-center gap-1.5 border-l border-[#fffaf4]/12 pl-2.5">
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block h-2 w-2 shrink-0 rounded-full ${
+                      connectionStatus === 'connected'
+                        ? 'bg-[#2ef2a3] shadow-[0_0_8px_#2ef2a3]'
+                        : 'animate-pulse bg-[#ffca28]'
+                    }`}
+                  />
+                  <span className="min-w-0 truncate text-xs font-bold text-[#f3e6ff]">
+                    {nicknameInput}
+                  </span>
                 </div>
               </div>
 
               <SingButton
-                variant={isHost ? 'gold' : 'surface'}
-                onClick={() => setShowHostModal(true)}
-                className="shrink-0 rounded-xl px-3 py-2 text-xs"
+                variant="surface"
+                onClick={() => setShowSettings(true)}
+                aria-label="Settings"
+                className="h-9 w-9 shrink-0 rounded-xl p-0 text-base"
               >
-                {isHost ? <Crown className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-                <span>Host</span>
+                <span aria-hidden="true">⚙️</span>
               </SingButton>
             </header>
 
@@ -366,20 +335,22 @@ function MobileRemoteContent() {
                       `https://i.ytimg.com/vi/${state.currentItem.videoId}/hqdefault.jpg`
                     }
                     alt=""
+                    width={64}
+                    height={48}
                     className="h-12 w-16 shrink-0 rounded-xl border border-[#fffaf4]/12 object-cover"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-[11px] font-bold">
-                      <span className="inline-flex items-center gap-1.5 text-[#ffca28]">
+                      <span className="inline-flex items-center gap-1.5 text-[#ffca28] tabular-nums">
                         {state.status === 'playing' && <EqualizerBars active size="sm" />}
                         {state.status === 'loading'
-                          ? `${state.currentItem.downloadProgress}%`
+                          ? `Getting ready… ${state.currentItem.downloadProgress}%`
                           : state.status === 'paused'
                             ? 'Paused'
                             : 'Playing'}
                       </span>
                       {state.pitchSemitones !== 0 && (
-                        <span className="mint-capsule rounded-full px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#2ef2a3]">
+                        <span className="mint-capsule rounded-full px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#2ef2a3] tabular-nums">
                           {formatPitch(state.pitchSemitones)}
                         </span>
                       )}
@@ -397,9 +368,9 @@ function MobileRemoteContent() {
                     aria-label={state.status === 'playing' ? 'Pause' : 'Play'}
                   >
                     {state.status === 'playing' ? (
-                      <Pause className="h-5 w-5 fill-current" />
+                      <Pause className="h-5 w-5 fill-current" aria-hidden="true" />
                     ) : (
-                      <Play className="ml-0.5 h-5 w-5 fill-current" />
+                      <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden="true" />
                     )}
                   </SingButton>
                 </motion.div>
@@ -444,21 +415,19 @@ function MobileRemoteContent() {
                     <QueueTab
                       currentItem={state?.currentItem ?? null}
                       queue={state?.queue ?? []}
-                      clientId={clientId}
-                      isHost={isHost}
                       onRemove={(itemId) => send({ type: 'queue:remove', itemId })}
                       onPlayNext={(itemId) => send({ type: 'queue:playNext', itemId })}
                       onReorder={(itemId, targetIndex) =>
                         send({ type: 'queue:reorder', itemId, targetIndex })
                       }
-                      onClear={() => send({ type: 'queue:clear' })}
+                      onClear={handleClearQueue}
                     />
                   </motion.div>
                 )}
 
                 {activeTab === 'cached' && (
                   <motion.div
-                    key="tab-vault"
+                    key="tab-saved"
                     variants={TAB_VARIANTS}
                     initial="initial"
                     animate="animate"
@@ -469,7 +438,6 @@ function MobileRemoteContent() {
                       filter={cacheFilter}
                       sort={cacheSort}
                       loading={loadingCache}
-                      isHost={isHost}
                       recentlyAddedIds={recentlyAddedIds}
                       onFilterChange={setCacheFilter}
                       onSortChange={setCacheSort}
@@ -532,7 +500,7 @@ function MobileRemoteContent() {
                       icon: ListMusic,
                       badge: state?.queue.length ?? 0,
                     },
-                    { id: 'cached', label: 'Vault', icon: HardDrive },
+                    { id: 'cached', label: 'Saved', icon: HardDrive },
                     { id: 'controls', label: 'Controls', icon: Sliders },
                   ] as const
                 ).map((item) => {
@@ -545,7 +513,7 @@ function MobileRemoteContent() {
                       whileTap={{ scale: 0.9 }}
                       transition={SING_SPRING}
                       onClick={() => setActiveTab(item.id)}
-                      className={`relative flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl py-2 font-[family-name:var(--font-display)] text-[11px] font-bold transition ${
+                      className={`relative flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl py-2 font-[family-name:var(--font-display)] text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e5ff] ${
                         active ? 'text-[#11081f]' : 'text-[#baa8d6] hover:text-[#fffaf4]'
                       }`}
                     >
@@ -557,7 +525,7 @@ function MobileRemoteContent() {
                         />
                       )}
                       <div className="relative z-10">
-                        <Icon className="h-5 w-5 stroke-[2.3]" />
+                        <Icon className="h-5 w-5 stroke-[2.3]" aria-hidden="true" />
                         {'badge' in item && item.badge > 0 && (
                           <motion.span
                             key={item.badge}
@@ -582,7 +550,10 @@ function MobileRemoteContent() {
             </nav>
 
             {/* Animated Toast Stack */}
-            <div className="pointer-events-none fixed right-4 bottom-24 left-4 z-40 mx-auto flex max-w-lg flex-col gap-2">
+            <div
+              aria-live="polite"
+              className="pointer-events-none fixed right-4 bottom-24 left-4 z-40 mx-auto flex max-w-lg flex-col gap-2"
+            >
               <AnimatePresence initial={false}>
                 {toasts.slice(-2).map((toast) => (
                   <motion.div
@@ -611,24 +582,13 @@ function MobileRemoteContent() {
               </AnimatePresence>
             </div>
 
-            {/* Lazy-Loaded Host Settings Modal */}
+            {/* Lazy-Loaded Settings Sheet */}
             <Suspense fallback={null}>
-              <HostDrawerModal
-                isOpen={showHostModal}
-                isHost={isHost}
+              <SettingsSheet
+                isOpen={showSettings}
                 state={state}
-                hostPinInput={hostPinInput}
-                newRoomPinInput={newRoomPinInput}
-                onClose={() => setShowHostModal(false)}
-                onHostPinInputChange={setHostPinInput}
-                onNewRoomPinInputChange={setNewRoomPinInput}
-                onHostUnlock={handleHostUnlock}
+                onClose={() => setShowSettings(false)}
                 onUpdateSettings={(patch) => send({ type: 'settings:update', ...patch })}
-                onExitHostMode={() => {
-                  setRole('guest');
-                  setHostPin('');
-                  setShowHostModal(false);
-                }}
               />
             </Suspense>
           </motion.div>

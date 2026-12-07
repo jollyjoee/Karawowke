@@ -1,4 +1,4 @@
-name: Build Desktop App (Linux AppImage + Windows EXE)
+name: Build Desktop App (Windows Setup + Linux AppImage)
 
 on:
   workflow_dispatch:
@@ -6,26 +6,10 @@ on:
     tags:
       - 'v*'
 
-jobs:
-  build-linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ktv/desktop fetch-binaries
-      - run: pnpm --filter @ktv/desktop dist:linux
-      - uses: actions/upload-artifact@v4
-        with:
-          name: karawowke-linux
-          path: |
-            apps/desktop/release/*.AppImage
-            apps/desktop/release/*.deb
+permissions:
+  contents: write
 
+jobs:
   build-windows:
     runs-on: windows-latest
     steps:
@@ -35,10 +19,70 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - name: Verify tag matches desktop package version
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $tagVer = "${{ github.ref_name }}".TrimStart('v')
+          $pkgVer = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version
+          if ($tagVer -ne $pkgVer) {
+            throw "Tag version ($tagVer) does not match apps/desktop/package.json ($pkgVer)"
+          }
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @ktv/desktop fetch-binaries
       - run: pnpm --filter @ktv/desktop dist:win
       - uses: actions/upload-artifact@v4
         with:
           name: karawowke-windows
-          path: apps/desktop/release/*.exe
+          path: |
+            apps/desktop/release/*.exe
+            apps/desktop/release/*.exe.blockmap
+            apps/desktop/release/latest.yml
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Verify tag matches desktop package version
+        if: github.ref_type == 'tag'
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          PKG_VER="$(node -p "require('./apps/desktop/package.json').version")"
+          if [ "$TAG_VER" != "$PKG_VER" ]; then
+            echo "Tag version ($TAG_VER) does not match apps/desktop/package.json ($PKG_VER)"
+            exit 1
+          fi
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ktv/desktop fetch-binaries
+      - run: pnpm --filter @ktv/desktop dist:linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: karawowke-linux
+          path: |
+            apps/desktop/release/*.AppImage
+            apps/desktop/release/latest-linux.yml
+
+  release:
+    needs: [build-windows, build-linux]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: false
+          generate_release_notes: true
+          files: |
+            artifacts/*.exe
+            artifacts/*.exe.blockmap
+            artifacts/latest.yml
+            artifacts/*.AppImage
+            artifacts/latest-linux.yml

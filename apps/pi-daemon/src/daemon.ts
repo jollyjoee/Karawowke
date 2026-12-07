@@ -26,7 +26,6 @@ export async function startDaemon(overrides: Partial<DaemonConfig> = {}): Promis
 
   const db = new KtvDatabase(config.dbPath, {
     roomPin: config.defaultRoomPin,
-    hostPin: config.defaultHostPin,
     cacheMaxBytes: config.cacheMaxBytes,
   });
 
@@ -84,7 +83,6 @@ export async function startDaemon(overrides: Partial<DaemonConfig> = {}): Promis
   console.log(`  Listening    : http://${config.host}:${config.port} (WS: /ws)`);
   console.log(`  Cache Dir    : ${config.cacheDir} (Limit: ${config.cacheMaxGb} GB)`);
   console.log(`  Video Cap    : ${config.maxVideoHeight}p (H.264/AAC)`);
-  console.log(`  Room PIN     : ${settings.roomPin}   |   Host PIN: ${settings.hostPin}`);
   console.log(
     `  yt-dlp       : ${preflight.ytdlpAvailable ? `OK (${preflight.ytdlpVersion})` : 'MISSING'}`
   );

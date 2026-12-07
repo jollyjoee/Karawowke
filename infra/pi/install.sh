@@ -74,7 +74,7 @@ if [ ! -f "${ETC_DIR}/daemon.env" ]; then
   sudo sed -i "s|^# CACHE_DIR=/mnt/ktv-cache|CACHE_DIR=${CACHE_DIR}|" "${ETC_DIR}/daemon.env"
   sudo chmod 640 "${ETC_DIR}/daemon.env"
   sudo chown "root:${KTV_USER}" "${ETC_DIR}/daemon.env"
-  echo "Created ${ETC_DIR}/daemon.env — edit ROOM_PIN, HOST_PIN, and DAEMON_API_TOKEN before going live!"
+  echo "Created ${ETC_DIR}/daemon.env — edit DAEMON_API_TOKEN before going live!"
 fi
 
 sudo -u "${KTV_USER}" bash -lc "cd '${REPO_DIR}' && pnpm install --frozen-lockfile || pnpm install"
@@ -121,7 +121,7 @@ echo ""
 echo "=============================================================================="
 echo " Karawowke Pi Appliance Installation Complete!"
 echo "------------------------------------------------------------------------------"
-echo " 1. Edit /etc/ktv/daemon.env (set ROOM_PIN, HOST_PIN, DAEMON_API_TOKEN)"
+echo " 1. Edit /etc/ktv/daemon.env (set DAEMON_API_TOKEN if needed)"
 echo " 2. Configure Cloudflare Tunnel using infra/pi/cloudflared/config.example.yml"
 echo " 3. Verify daemon: curl http://127.0.0.1:4000/health | jq"
 echo " 4. Reboot Pi to launch fullscreen TV Kiosk mode automatically!"

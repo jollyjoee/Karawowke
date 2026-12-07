@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Check, HardDrive, Plus, Trash2 } from 'lucide-react';
+import { Check, Plus, Trash2 } from 'lucide-react';
 import type { CachedCatalogResponse, SongMetadata } from '@ktv/shared';
 import { EqualizerBars, SING_SPRING, SingButton } from '@/components/MotionPrimitives';
 import { formatBytes } from '@/lib/format';
@@ -14,7 +14,6 @@ interface VaultTabProps {
   filter: string;
   sort: VaultSort;
   loading: boolean;
-  isHost: boolean;
   recentlyAddedIds: Record<string, boolean>;
   onFilterChange: (value: string) => void;
   onSortChange: (sort: VaultSort) => void;
@@ -23,7 +22,7 @@ interface VaultTabProps {
 }
 
 const SORT_OPTIONS: ReadonlyArray<readonly [VaultSort, string]> = [
-  ['popular', 'Top'],
+  ['popular', 'Most sung'],
   ['recent', 'Recent'],
   ['added', 'New'],
 ];
@@ -33,7 +32,6 @@ export const VaultTab: React.FC<VaultTabProps> = ({
   filter,
   sort,
   loading,
-  isHost,
   recentlyAddedIds,
   onFilterChange,
   onSortChange,
@@ -49,14 +47,15 @@ export const VaultTab: React.FC<VaultTabProps> = ({
     <section className="space-y-4">
       {/* Storage Pill */}
       <div className="mint-capsule rounded-2xl p-3.5">
-        <div className="flex items-center justify-between text-xs">
-          <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-display)] text-sm font-bold text-[#2ef2a3]">
-            <HardDrive className="h-4 w-4" /> Vault
-          </span>
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <h2 className="inline-flex items-center gap-1.5 font-[family-name:var(--font-display)] text-sm font-bold text-[#2ef2a3]">
+            <span aria-hidden="true">💾</span>
+            <span>Saved songs</span>
+          </h2>
           <span className="font-mono text-[11px] font-bold text-[#f3e6ff] tabular-nums">
             {catalog
               ? `${catalog.totalCount} · ${formatBytes(catalog.totalBytes)} / ${formatBytes(catalog.maxBytes)}`
-              : '...'}
+              : 'Loading…'}
           </span>
         </div>
         <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-[#11081f]/75">
@@ -72,10 +71,13 @@ export const VaultTab: React.FC<VaultTabProps> = ({
       {/* Filter Input */}
       <input
         type="search"
-        placeholder="Filter..."
+        name="saved-filter"
+        autoComplete="off"
+        aria-label="Search saved songs"
+        placeholder="Search saved songs…"
         value={filter}
         onChange={(e) => onFilterChange(e.target.value)}
-        className="w-full rounded-2xl border border-[#fffaf4]/15 bg-[#1b0e32]/90 px-4 py-3 text-sm font-semibold text-[#fffaf4] placeholder-[#7f6c9e] transition focus:border-[#2ef2a3] focus:ring-2 focus:ring-[#2ef2a3]/25 focus:outline-none"
+        className="w-full rounded-2xl border border-[#fffaf4]/15 bg-[#1b0e32]/90 px-4 py-3 text-sm font-semibold text-[#fffaf4] placeholder-[#7f6c9e] transition-colors focus-visible:border-[#2ef2a3] focus-visible:ring-2 focus-visible:ring-[#2ef2a3]/30 focus-visible:outline-none"
       />
 
       {/* Sliding Sort Pills */}
@@ -87,7 +89,7 @@ export const VaultTab: React.FC<VaultTabProps> = ({
               key={key}
               type="button"
               onClick={() => onSortChange(key)}
-              className={`relative cursor-pointer rounded-xl py-2 font-[family-name:var(--font-display)] text-xs font-bold transition ${
+              className={`relative cursor-pointer rounded-xl py-2 font-[family-name:var(--font-display)] text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e5ff] ${
                 active ? 'text-[#11081f]' : 'text-[#baa8d6] hover:text-[#fffaf4]'
               }`}
             >
@@ -116,11 +118,11 @@ export const VaultTab: React.FC<VaultTabProps> = ({
           transition={SING_SPRING}
           className="jukebox-card flex flex-col items-center justify-center rounded-3xl border-dashed border-[#fffaf4]/16 px-6 py-14 text-center"
         >
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2ef2a3]/18 text-[#2ef2a3]">
-            <HardDrive className="h-7 w-7" />
-          </div>
+          <span aria-hidden="true" className="text-4xl leading-none">
+            💾
+          </span>
           <p className="mt-3.5 font-[family-name:var(--font-display)] text-lg font-bold text-[#fffaf4]">
-            Vault is empty
+            Songs you play get saved here
           </p>
         </motion.div>
       ) : (
@@ -141,6 +143,8 @@ export const VaultTab: React.FC<VaultTabProps> = ({
                     song.thumbnailUrl || `https://i.ytimg.com/vi/${song.videoId}/hqdefault.jpg`
                   }
                   alt=""
+                  width={88}
+                  height={56}
                   loading="lazy"
                   className="h-14 w-22 shrink-0 rounded-xl border border-[#fffaf4]/12 object-cover"
                 />
@@ -149,7 +153,7 @@ export const VaultTab: React.FC<VaultTabProps> = ({
                     {song.title}
                   </p>
                   <div className="mt-1 flex items-center gap-2 text-xs text-[#baa8d6]">
-                    <span className="truncate">{song.channel}</span>
+                    <span className="min-w-0 truncate">{song.channel}</span>
                     {song.playCount !== undefined && song.playCount > 0 && (
                       <span className="shrink-0 font-mono text-[11px] font-bold text-[#2ef2a3] tabular-nums">
                         {song.playCount}x
@@ -159,25 +163,23 @@ export const VaultTab: React.FC<VaultTabProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  {isHost && (
-                    <SingButton
-                      variant="danger"
-                      onClick={() => onDeleteTrack(song.videoId)}
-                      className="h-10 w-10 rounded-xl p-0"
-                      aria-label={`Delete ${song.title}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </SingButton>
-                  )}
+                  <SingButton
+                    variant="danger"
+                    onClick={() => onDeleteTrack(song.videoId)}
+                    className="h-10 w-10 rounded-xl p-0"
+                    aria-label={`Delete ${song.title}`}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </SingButton>
                   <SingButton
                     variant={added ? 'mint' : 'gold'}
                     onClick={() => onQueueSong(song)}
                     className="h-10 rounded-xl px-3.5 text-xs"
                   >
                     {added ? (
-                      <Check className="h-4 w-4 stroke-[3]" />
+                      <Check className="h-4 w-4 stroke-[3]" aria-hidden="true" />
                     ) : (
-                      <Plus className="h-4 w-4 stroke-[3]" />
+                      <Plus className="h-4 w-4 stroke-[3]" aria-hidden="true" />
                     )}
                     <span>{added ? 'Added' : 'Sing'}</span>
                   </SingButton>

@@ -137,7 +137,6 @@ export function createDaemonServer(
       'Content-Type',
       'Range',
       'x-room-pin',
-      'x-host-pin',
       'x-daemon-token',
     ],
     exposedHeaders: ['Content-Range', 'Accept-Ranges', 'Content-Length'],
@@ -151,20 +150,13 @@ export function createDaemonServer(
   const checkPinAuth = (
     req: FastifyRequest,
     reply: FastifyReply,
-    required: 'room' | 'host' | 'room_or_token'
+    required: 'room' | 'room_or_token'
   ): boolean => {
     const settings = ctx.db.getAppSettings();
     const isLoopback = isLoopbackAddress(req.ip);
     const query = req.query as Record<string, string | undefined>;
     const roomPin = (req.headers['x-room-pin'] as string | undefined) ?? query.pin ?? '';
-    const hostPin = (req.headers['x-host-pin'] as string | undefined) ?? query.hostPin ?? '';
     const daemonToken = (req.headers['x-daemon-token'] as string | undefined) ?? '';
-
-    if (required === 'host') {
-      if (hostPin === settings.hostPin) return true;
-      void reply.code(403).send({ error: 'Invalid Host PIN' });
-      return false;
-    }
 
     if (
       required === 'room_or_token' &&
@@ -174,11 +166,11 @@ export function createDaemonServer(
       return true;
     }
 
-    if (isLoopback || roomPin === settings.roomPin || roomPin === settings.hostPin) {
+    if (isLoopback || roomPin === settings.roomPin) {
       return true;
     }
 
-    void reply.code(401).send({ error: 'Invalid or missing Room PIN' });
+    void reply.code(401).send({ error: 'Scan the QR code on the TV to connect' });
     return false;
   };
 
@@ -235,7 +227,7 @@ export function createDaemonServer(
   });
 
   app.delete('/api/cache/:videoId', async (req, reply) => {
-    if (!checkPinAuth(req, reply, 'host')) return;
+    if (!checkPinAuth(req, reply, 'room')) return;
     const params = req.params as { videoId: string };
 
     let cleanId: string;
@@ -501,14 +493,13 @@ export function createDaemonServer(
           return;
         }
 
-        // Clean up any previous clientId mapping if re-authenticating (e.g. guest -> host upgrade)
+        // Clean up any previous clientId mapping if re-authenticating
         if (conn.session) {
           socketsByClientId.delete(conn.session.clientId);
         }
 
         const clientId = msg.clientId?.trim() || crypto.randomUUID();
-        const defaultName =
-          msg.role === 'player' ? 'TV Player' : msg.role === 'host' ? 'Host' : 'Guest';
+        const defaultName = msg.role === 'player' ? 'TV Player' : 'Guest';
 
         conn.session = {
           clientId,
@@ -530,7 +521,7 @@ export function createDaemonServer(
         sendJson(ws, {
           type: 'auth:error',
           code: 'UNAUTHORIZED',
-          message: 'Please authenticate with Room PIN before sending commands',
+          message: 'Scan the QR code on the TV to connect',
         });
         return;
       }

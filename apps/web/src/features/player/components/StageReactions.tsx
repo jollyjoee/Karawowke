@@ -24,7 +24,10 @@ export const StageReactions: React.FC<StageReactionsProps> = ({ toasts, reaction
   return (
     <>
       {/* Animated Toast Stack (Bottom-Left) */}
-      <div className="pointer-events-none fixed bottom-6 left-6 z-40 flex max-w-sm flex-col gap-2.5">
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed bottom-6 left-6 z-40 flex max-w-xl flex-col gap-3"
+      >
         <AnimatePresence initial={false}>
           {toasts.map((toast) => {
             const ringClass =
@@ -44,13 +47,13 @@ export const StageReactions: React.FC<StageReactionsProps> = ({ toasts, reaction
                 animate={{ opacity: 1, x: 0, scale: 1 }}
                 exit={{ opacity: 0, x: -24, scale: 0.9 }}
                 transition={SING_SPRING}
-                className={`jukebox-card rounded-2xl px-4 py-3 ${ringClass}`}
+                className={`jukebox-card rounded-3xl px-6 py-4 ${ringClass}`}
               >
-                <div className="font-[family-name:var(--font-display)] text-sm font-bold text-[#fffaf4]">
+                <div className="font-[family-name:var(--font-display)] text-xl font-bold text-[#fffaf4] lg:text-3xl">
                   {toast.title}
                 </div>
                 {toast.description && (
-                  <div className="mt-0.5 line-clamp-2 text-xs text-[#baa8d6]">
+                  <div className="mt-1 line-clamp-2 text-base text-[#baa8d6] lg:text-xl">
                     {toast.description}
                   </div>
                 )}
@@ -60,18 +63,27 @@ export const StageReactions: React.FC<StageReactionsProps> = ({ toasts, reaction
         </AnimatePresence>
       </div>
 
-      {/* Floating Stage Cheer Stream (Bottom-Right) */}
-      <div className="pointer-events-none fixed right-16 bottom-20 z-40 h-80 w-44">
+      {/* Random Screen-Wide Cheer Pops */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-40 overflow-hidden"
+      >
         {reactions.map((item) => (
           <div
             key={item.id}
-            style={{ transform: `translateX(${item.offsetX}px)` }}
-            className="animate-float-cheer absolute right-0 bottom-0 flex flex-col items-center"
+            style={
+              {
+                left: `${item.xPct}%`,
+                top: `${item.yPct}%`,
+                '--cheer-rot': `${item.rotate}deg`,
+              } as React.CSSProperties
+            }
+            className="animate-cheer-pop absolute flex flex-col items-center"
           >
-            <span className="text-5xl drop-shadow-[0_8px_18px_rgba(255,61,129,0.5)]">
+            <span className="text-7xl leading-none drop-shadow-[0_10px_24px_rgba(255,61,129,0.55)] lg:text-8xl">
               {REACTION_EMOJI[item.reaction]}
             </span>
-            <span className="mt-1.5 rounded-full border border-[#ffca28]/45 bg-[#190d2e]/90 px-3 py-0.5 font-[family-name:var(--font-display)] text-xs font-bold text-[#ffca28]">
+            <span className="mt-2 rounded-full border border-[#ffca28]/55 bg-[#190d2e]/92 px-3.5 py-1 font-[family-name:var(--font-display)] text-base font-bold text-[#ffca28] shadow-lg lg:text-lg">
               {item.senderName}
             </span>
           </div>

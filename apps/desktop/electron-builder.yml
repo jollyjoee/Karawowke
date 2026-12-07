@@ -10,10 +10,14 @@ files:
   - "!node_modules/**/*"
 asar: false
 npmRebuild: false
+publish:
+  provider: github
+  owner: jollyjoee
+  repo: Karawowke
+  releaseType: release
 linux:
   target:
     - AppImage
-    - deb
   category: AudioVideo
   maintainer: Karawowke <karawowke@users.noreply.github.com>
   syncDesktopName: true
@@ -24,12 +28,9 @@ linux:
       filter:
         - "**/*"
         - "!*.exe"
-deb:
-  packageName: karawowke
-  artifactName: "karawowke_${version}_${arch}.${ext}"
 win:
   target:
-    - target: portable
+    - target: nsis
       arch:
         - x64
   extraResources:
@@ -38,6 +39,14 @@ win:
       filter:
         - "*.exe"
         - ".gitkeep"
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  runAfterFinish: true
+  shortcutName: Karawowke
+  artifactName: "Karawowke-Setup-${version}.${ext}"
 mac:
   target:
     - dmg

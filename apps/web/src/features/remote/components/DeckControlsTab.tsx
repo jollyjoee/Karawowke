@@ -65,7 +65,7 @@ export const DeckControlsTab: React.FC<DeckControlsTabProps> = ({
             onClick={onRestart}
             className="flex-col gap-1.5 rounded-2xl py-4 text-xs"
           >
-            <RotateCcw className="h-5 w-5 text-[#00e5ff]" />
+            <RotateCcw className="h-5 w-5 text-[#00e5ff]" aria-hidden="true" />
             <span>Restart</span>
           </SingButton>
 
@@ -77,12 +77,12 @@ export const DeckControlsTab: React.FC<DeckControlsTabProps> = ({
           >
             {state?.status === 'playing' ? (
               <>
-                <Pause className="h-5 w-5 fill-current" />
+                <Pause className="h-5 w-5 fill-current" aria-hidden="true" />
                 <span>Pause</span>
               </>
             ) : (
               <>
-                <Play className="h-5 w-5 fill-current" />
+                <Play className="h-5 w-5 fill-current" aria-hidden="true" />
                 <span>Play</span>
               </>
             )}
@@ -94,7 +94,7 @@ export const DeckControlsTab: React.FC<DeckControlsTabProps> = ({
             onClick={onSkip}
             className="flex-col gap-1.5 rounded-2xl py-4 text-xs"
           >
-            <SkipForward className="h-5 w-5 text-[#ffca28]" />
+            <SkipForward className="h-5 w-5 text-[#ffca28]" aria-hidden="true" />
             <span>Skip</span>
           </SingButton>
         </div>
@@ -107,7 +107,7 @@ export const DeckControlsTab: React.FC<DeckControlsTabProps> = ({
             Volume
           </span>
           <span className="pin-capsule rounded-full px-3 py-0.5 font-mono text-xs font-extrabold text-[#ffca28] tabular-nums">
-            {state?.isMuted ? 'MUTE' : `${state?.volume ?? 85}%`}
+            {state?.isMuted ? 'Muted' : `${state?.volume ?? 85}%`}
           </span>
         </div>
 
@@ -118,7 +118,11 @@ export const DeckControlsTab: React.FC<DeckControlsTabProps> = ({
             className="h-11 w-11 shrink-0 rounded-2xl p-0"
             aria-label={state?.isMuted ? 'Unmute' : 'Mute'}
           >
-            {state?.isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+            {state?.isMuted ? (
+              <VolumeX className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Volume2 className="h-5 w-5" aria-hidden="true" />
+            )}
           </SingButton>
 
           <input
@@ -128,7 +132,7 @@ export const DeckControlsTab: React.FC<DeckControlsTabProps> = ({
             value={state?.volume ?? 85}
             onChange={(e) => onVolumeChange(Number.parseInt(e.target.value, 10))}
             aria-label="Volume"
-            className="sing-fader flex-1"
+            className="sing-fader flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e5ff]"
           />
         </div>
       </div>
@@ -136,12 +140,13 @@ export const DeckControlsTab: React.FC<DeckControlsTabProps> = ({
       {/* 3. Key / Pitch */}
       <div className="jukebox-card rounded-3xl p-4">
         <div className="mb-3 flex items-center justify-between">
-          <span className="font-[family-name:var(--font-display)] text-sm font-bold text-[#fffaf4]">
-            Key
+          <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-display)] text-sm font-bold text-[#fffaf4]">
+            <span aria-hidden="true">🎵</span>
+            <span>Key</span>
           </span>
           {state?.pitchProcessing ? (
             <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#ffca28]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> ...
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Changing…
             </span>
           ) : (
             <span className="mint-capsule rounded-full px-3 py-0.5 font-mono text-xs font-extrabold text-[#2ef2a3] tabular-nums">
@@ -151,8 +156,8 @@ export const DeckControlsTab: React.FC<DeckControlsTabProps> = ({
         </div>
 
         {state && !state.pitchShiftSupported ? (
-          <div className="rounded-2xl border border-[#ffca28]/35 bg-[#ffca28]/10 px-4 py-2.5 text-center font-mono text-xs font-bold text-[#ffca28]">
-            Unavailable
+          <div className="rounded-2xl border border-[#ffca28]/35 bg-[#ffca28]/10 px-4 py-2.5 text-center text-xs font-bold text-[#ffca28]">
+            Key change isn&apos;t available on this PC
           </div>
         ) : (
           <div className="space-y-3">
@@ -175,10 +180,10 @@ export const DeckControlsTab: React.FC<DeckControlsTabProps> = ({
                     transition={SING_SPRING}
                     onClick={() => onPitchChange(step)}
                     aria-label={`Key ${step > 0 ? `+${step}` : step}`}
-                    className="flex cursor-pointer flex-col items-center gap-1 disabled:cursor-default disabled:opacity-50"
+                    className="flex cursor-pointer flex-col items-center gap-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e5ff] disabled:cursor-default disabled:opacity-50"
                   >
                     <div
-                      className={`h-4 w-full rounded-full transition ${
+                      className={`h-4 w-full rounded-full transition-colors ${
                         isSelected
                           ? 'bg-[#2ef2a3] shadow-[0_0_12px_rgba(46,242,163,0.95)]'
                           : isBetween
@@ -204,7 +209,7 @@ export const DeckControlsTab: React.FC<DeckControlsTabProps> = ({
                 className="h-12 w-14 rounded-2xl p-0"
                 aria-label="Key down"
               >
-                <Minus className="h-5 w-5" />
+                <Minus className="h-5 w-5" aria-hidden="true" />
               </SingButton>
 
               <SingButton
@@ -213,7 +218,7 @@ export const DeckControlsTab: React.FC<DeckControlsTabProps> = ({
                 onClick={() => onPitchChange(0)}
                 className="h-12 flex-1 rounded-2xl text-xs"
               >
-                Reset (0)
+                Original
               </SingButton>
 
               <SingButton
@@ -223,7 +228,7 @@ export const DeckControlsTab: React.FC<DeckControlsTabProps> = ({
                 className="h-12 w-14 rounded-2xl p-0"
                 aria-label="Key up"
               >
-                <Plus className="h-5 w-5" />
+                <Plus className="h-5 w-5" aria-hidden="true" />
               </SingButton>
             </div>
           </div>
@@ -232,8 +237,9 @@ export const DeckControlsTab: React.FC<DeckControlsTabProps> = ({
 
       {/* 4. Stage Cheers (Clean 3x2 Grid) */}
       <div className="jukebox-card rounded-3xl p-4">
-        <div className="mb-3 font-[family-name:var(--font-display)] text-sm font-bold text-[#fffaf4]">
-          Cheers
+        <div className="mb-3 flex items-center gap-1.5 font-[family-name:var(--font-display)] text-sm font-bold text-[#fffaf4]">
+          <span aria-hidden="true">🎉</span>
+          <span>Cheers</span>
         </div>
         <div className="grid grid-cols-3 gap-2.5">
           {REACTION_PADS.map((pad) => (
@@ -244,9 +250,11 @@ export const DeckControlsTab: React.FC<DeckControlsTabProps> = ({
               whileTap={{ scale: 0.88, rotate: -6 }}
               transition={SING_SPRING}
               onClick={() => onSendReaction(pad.type)}
-              className="sing-btn sing-btn-surface flex cursor-pointer flex-col items-center gap-1 rounded-2xl py-3.5"
+              className="sing-btn sing-btn-surface flex cursor-pointer flex-col items-center gap-1 rounded-2xl py-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e5ff]"
             >
-              <span className="text-3xl leading-none">{pad.emoji}</span>
+              <span aria-hidden="true" className="text-3xl leading-none">
+                {pad.emoji}
+              </span>
               <span className="font-[family-name:var(--font-display)] text-xs font-semibold text-[#f3e6ff]">
                 {pad.label}
               </span>

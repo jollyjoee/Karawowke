@@ -24,8 +24,7 @@ function setupRoom(options?: { pitchSupported?: boolean }) {
   cleanupDirs.push(dir);
 
   const db = new KtvDatabase(path.join(dir, 'ktv.sqlite'), {
-    roomPin: '1234',
-    hostPin: '9999',
+    roomPin: 'secret_room_key',
     cacheMaxBytes: 10 * 1024 * 1024,
   });
 
@@ -143,11 +142,10 @@ describe('RoomStateManager', () => {
     db.close();
   });
 
-  it('enforces guest vs host permissions for remove, reorder, and clear', () => {
-    const { room, directMessages, db } = setupRoom();
+  it('allows any guest to remove, reorder, play next, and clear the queue', () => {
+    const { room, db } = setupRoom();
     const alice: ClientSession = { clientId: 'alice', role: 'guest', nickname: 'Alice' };
     const bob: ClientSession = { clientId: 'bob', role: 'guest', nickname: 'Bob' };
-    const host: ClientSession = { clientId: 'host', role: 'host', nickname: 'Host' };
 
     room.handleClientMessage(alice, {
       type: 'queue:add',
@@ -180,23 +178,21 @@ describe('RoomStateManager', () => {
     const aliceItemId = room.getState().queue[0]!.id;
     const bobItemId = room.getState().queue[1]!.id;
 
-    // Bob cannot remove Alice's song or clear queue
-    room.handleClientMessage(bob, { type: 'queue:remove', itemId: aliceItemId });
-    room.handleClientMessage(bob, { type: 'queue:clear' });
-    expect(room.getState().queue).toHaveLength(2);
-    expect(directMessages.filter((d) => d.clientId === 'bob')).toHaveLength(2);
-
-    // Host can move Bob's song to play next
-    room.handleClientMessage(host, { type: 'queue:playNext', itemId: bobItemId });
+    // Bob can move his song to Play Next
+    room.handleClientMessage(bob, { type: 'queue:playNext', itemId: bobItemId });
     expect(room.getState().queue[0]?.id).toBe(bobItemId);
 
-    // Alice can still remove her own queued song
-    room.handleClientMessage(alice, { type: 'queue:remove', itemId: aliceItemId });
+    // Bob can reorder Alice's song back to top
+    room.handleClientMessage(bob, { type: 'queue:reorder', itemId: aliceItemId, targetIndex: 0 });
+    expect(room.getState().queue[0]?.id).toBe(aliceItemId);
+
+    // Bob can remove Alice's song
+    room.handleClientMessage(bob, { type: 'queue:remove', itemId: aliceItemId });
     expect(room.getState().queue).toHaveLength(1);
     expect(room.getState().queue[0]?.id).toBe(bobItemId);
 
-    // Host can clear the queue
-    room.handleClientMessage(host, { type: 'queue:clear' });
+    // Alice can clear the queue
+    room.handleClientMessage(alice, { type: 'queue:clear' });
     expect(room.getState().queue).toHaveLength(0);
 
     room.dispose();
@@ -205,10 +201,10 @@ describe('RoomStateManager', () => {
 
   it('cleans up pitch derivatives on track end and reports error if pitch shift unsupported', async () => {
     const { room, cleanedPitchVideos, directMessages, db } = setupRoom({ pitchSupported: false });
-    const host: ClientSession = { clientId: 'host', role: 'host', nickname: 'Host' };
+    const guest: ClientSession = { clientId: 'alice', role: 'guest', nickname: 'Alice' };
     const player: ClientSession = { clientId: 'tv', role: 'player', nickname: 'TV' };
 
-    room.handleClientMessage(host, {
+    room.handleClientMessage(guest, {
       type: 'queue:add',
       videoId: 'ddddddddddd',
       title: 'Pitch Test Song',
@@ -224,7 +220,7 @@ describe('RoomStateManager', () => {
     expect(room.getState().pitchShiftSupported).toBe(false);
     expect(room.getState().pitchSemitones).toBe(0);
 
-    room.handleClientMessage(host, { type: 'player:setPitch', pitchSemitones: 2 });
+    room.handleClientMessage(guest, { type: 'player:setPitch', pitchSemitones: 2 });
     expect(directMessages.some((m) => m.msg.type === 'error' && m.msg.code === 'PITCH_UNSUPPORTED')).toBe(true);
 
     const currentId = room.getState().currentItem!.id;

@@ -13,10 +13,10 @@ interface LoadingCurtainProps {
 export const LoadingCurtain: React.FC<LoadingCurtainProps> = ({ currentItem }) => {
   const statusText =
     currentItem.downloadStatus === 'error'
-      ? 'Error'
+      ? '😕 Couldn\'t load this song'
       : currentItem.downloadStatus === 'downloading'
-        ? 'Loading'
-        : 'Queued';
+        ? '⏳ Getting your song ready…'
+        : '🕒 Waiting in line…';
 
   return (
     <motion.div
@@ -37,20 +37,21 @@ export const LoadingCurtain: React.FC<LoadingCurtainProps> = ({ currentItem }) =
         className="jukebox-card relative z-10 w-full max-w-xl rounded-[2rem] p-9"
       >
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#ff3d81] via-[#ff6b6b] to-[#ffca28] text-[#11081f] shadow-[0_0_40px_rgba(255,61,129,0.5)]">
-          <Disc3 className="animate-vinyl-spin h-10 w-10 stroke-[2.2]" />
+          <Disc3 className="animate-vinyl-spin h-10 w-10 stroke-[2.2]" aria-hidden="true" />
         </div>
 
         <h2 className="mt-6 line-clamp-2 font-[family-name:var(--font-display)] text-3xl font-bold text-[#fffaf4] lg:text-4xl">
           {currentItem.title}
         </h2>
 
-        <div className="mt-3 inline-flex items-center gap-2.5 rounded-full bg-[#fffaf4]/8 px-4 py-1.5 font-[family-name:var(--font-display)] text-base font-semibold text-[#ffca28]">
+        <div className="mt-3 inline-flex items-center gap-2.5 rounded-full bg-[#fffaf4]/8 px-4 py-1.5 font-[family-name:var(--font-display)] text-lg font-semibold text-[#ffca28]">
           <EqualizerBars active size="sm" />
+          <span aria-hidden="true">🎤</span>
           <span>{currentItem.requestedBy}</span>
         </div>
 
         <div className="mt-8">
-          <div className="mb-2 flex items-center justify-between font-mono text-xs font-bold uppercase tabular-nums">
+          <div className="mb-2 flex items-center justify-between font-mono text-sm font-bold tabular-nums">
             <span className="text-[#baa8d6]">{statusText}</span>
             <span className="text-[#2ef2a3]">{currentItem.downloadProgress}%</span>
           </div>
@@ -63,10 +64,6 @@ export const LoadingCurtain: React.FC<LoadingCurtainProps> = ({ currentItem }) =
               transition={{ duration: 0.35, ease: 'easeOut' }}
             />
           </div>
-
-          {currentItem.errorMessage && (
-            <p className="mt-4 font-mono text-xs text-[#ff80ab]">{currentItem.errorMessage}</p>
-          )}
         </div>
       </motion.div>
     </motion.div>

@@ -73,14 +73,16 @@ export function buildYtdlpDownloadArgs(options: {
   cookiesPath: string | null;
   poTokenArgs: string[];
   ffmpegBin: string;
+  jsRuntime?: string;
   maxVideoHeight?: number;
 }): string[] {
   const cleanId = sanitizeVideoId(options.videoId);
   const formatSelector = buildPiFormatSelector(options.maxVideoHeight ?? 720);
+  const jsRuntime = options.jsRuntime?.trim() || 'node';
   const args: string[] = [
     '--ignore-config',
     '--js-runtimes',
-    'node',
+    jsRuntime,
     '-f',
     formatSelector,
     '--merge-output-format',
@@ -158,6 +160,7 @@ export class YtdlpProcessExecutor implements DownloadExecutor {
       cookiesPath: this.config.ytdlpCookiesPath,
       poTokenArgs: this.config.ytdlpPoTokenArgs,
       ffmpegBin: this.config.ffmpegBin,
+      jsRuntime: this.config.ytdlpJsRuntime,
       maxVideoHeight: this.config.maxVideoHeight,
     });
 

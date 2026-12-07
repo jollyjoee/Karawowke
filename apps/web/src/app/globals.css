@@ -32,6 +32,7 @@
     background-color: #11081f;
     color: #fffaf4;
     font-family: var(--font-sans);
+    touch-action: manipulation;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
@@ -347,8 +348,50 @@ input[type="range"].sing-fader::-moz-range-thumb {
   }
 }
 
+@keyframes cheerPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3) rotate(var(--cheer-rot, 0deg));
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15) rotate(var(--cheer-rot, 0deg));
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(var(--cheer-rot, 0deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% - 80px)) scale(0.95) rotate(var(--cheer-rot, 0deg));
+  }
+}
+
+@keyframes cheerFadeReduced {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%);
+  }
+}
+
 .animate-float-cheer {
   animation: floatCheer 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-cheer-pop {
+  animation: cheerPop 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-note-drift {
@@ -381,6 +424,11 @@ input[type="range"].sing-fader::-moz-range-thumb {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-cheer-pop {
+    animation: cheerFadeReduced 3.4s ease forwards;
+  }
+
+  .animate-float-cheer,
   .animate-note-drift,
   .animate-vinyl-spin,
   .animate-spotlight,

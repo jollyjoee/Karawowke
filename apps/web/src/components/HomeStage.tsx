@@ -54,23 +54,27 @@ export const HomeStage: React.FC = () => {
               transition={{ ...SING_SPRING, delay: 0.14 }}
               whileHover={{ y: -8, scale: 1.03, rotate: -0.6 }}
               whileTap={{ scale: 0.95, y: 2 }}
-              className="sing-btn jukebox-card group relative flex min-h-[230px] flex-col items-center justify-between overflow-hidden rounded-[2rem] border-[#ff3d81]/35 p-8 text-center shadow-[0_8px_0_rgba(184,25,87,0.5),0_24px_50px_rgba(255,61,129,0.22)] hover:border-[#ff3d81]/80"
+              className="sing-btn jukebox-card group relative flex min-h-[230px] flex-col items-center justify-between overflow-hidden rounded-[2rem] border-[#ff3d81]/35 p-8 text-center shadow-[0_8px_0_rgba(184,25,87,0.5),0_24px_50px_rgba(255,61,129,0.22)] hover:border-[#ff3d81]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e5ff]"
             >
-              <div className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full bg-[#ff3d81]/22 blur-2xl transition duration-300 group-hover:scale-125 group-hover:bg-[#ffca28]/25" />
+              <div className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full bg-[#ff3d81]/22 blur-2xl transition-transform duration-300 group-hover:scale-125 group-hover:bg-[#ffca28]/25" />
 
               <motion.div
+                aria-hidden="true"
                 className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-[#ff3d81] to-[#ffca28] text-[#11081f] shadow-[0_10px_28px_rgba(255,61,129,0.45)] transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6"
               >
-                <MonitorPlay className="h-10 w-10 stroke-[2.3]" />
-                <Music2 className="absolute -top-2 -right-2 h-5 w-5 text-[#fffaf4] opacity-0 transition duration-300 group-hover:-translate-y-1 group-hover:opacity-100" />
+                <MonitorPlay className="h-10 w-10 stroke-[2.3]" aria-hidden="true" />
+                <Music2 className="absolute -top-2 -right-2 h-5 w-5 text-[#fffaf4] opacity-0 transition-[opacity,transform] duration-300 group-hover:-translate-y-1 group-hover:opacity-100" aria-hidden="true" />
               </motion.div>
 
               <div className="mt-7 flex items-center gap-2.5">
                 <span className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[#fffaf4]">
                   TV Player
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#ff3d81]/20 text-[#ffca28] transition-transform duration-300 group-hover:translate-x-1.5 group-hover:bg-[#ff3d81] group-hover:text-[#fffaf4]">
-                  <ArrowRight className="h-5 w-5 stroke-[2.6]" />
+                <span
+                  aria-hidden="true"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#ff3d81]/20 text-[#ffca28] transition-transform duration-300 group-hover:translate-x-1.5 group-hover:bg-[#ff3d81] group-hover:text-[#fffaf4]"
+                >
+                  <ArrowRight className="h-5 w-5 stroke-[2.6]" aria-hidden="true" />
                 </span>
               </div>
             </MotionLink>
@@ -83,23 +87,27 @@ export const HomeStage: React.FC = () => {
               transition={{ ...SING_SPRING, delay: 0.22 }}
               whileHover={{ y: -8, scale: 1.03, rotate: 0.6 }}
               whileTap={{ scale: 0.95, y: 2 }}
-              className="sing-btn jukebox-card group relative flex min-h-[230px] flex-col items-center justify-between overflow-hidden rounded-[2rem] border-[#00e5ff]/35 p-8 text-center shadow-[0_8px_0_rgba(11,138,108,0.5),0_24px_50px_rgba(0,229,255,0.18)] hover:border-[#2ef2a3]/80"
+              className="sing-btn jukebox-card group relative flex min-h-[230px] flex-col items-center justify-between overflow-hidden rounded-[2rem] border-[#00e5ff]/35 p-8 text-center shadow-[0_8px_0_rgba(11,138,108,0.5),0_24px_50px_rgba(0,229,255,0.18)] hover:border-[#2ef2a3]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e5ff]"
             >
-              <div className="pointer-events-none absolute -top-12 -left-12 h-36 w-36 rounded-full bg-[#00e5ff]/20 blur-2xl transition duration-300 group-hover:scale-125 group-hover:bg-[#2ef2a3]/25" />
+              <div className="pointer-events-none absolute -top-12 -left-12 h-36 w-36 rounded-full bg-[#00e5ff]/20 blur-2xl transition-transform duration-300 group-hover:scale-125 group-hover:bg-[#2ef2a3]/25" />
 
               <motion.div
+                aria-hidden="true"
                 className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-[#2ef2a3] to-[#00e5ff] text-[#11081f] shadow-[0_10px_28px_rgba(0,229,255,0.4)] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6"
               >
-                <Smartphone className="h-10 w-10 stroke-[2.3]" />
-                <Music2 className="absolute -top-2 -left-2 h-5 w-5 text-[#fffaf4] opacity-0 transition duration-300 group-hover:-translate-y-1 group-hover:opacity-100" />
+                <Smartphone className="h-10 w-10 stroke-[2.3]" aria-hidden="true" />
+                <Music2 className="absolute -top-2 -left-2 h-5 w-5 text-[#fffaf4] opacity-0 transition-[opacity,transform] duration-300 group-hover:-translate-y-1 group-hover:opacity-100" aria-hidden="true" />
               </motion.div>
 
               <div className="mt-7 flex items-center gap-2.5">
                 <span className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[#fffaf4]">
                   Remote
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#2ef2a3]/20 text-[#2ef2a3] transition-transform duration-300 group-hover:translate-x-1.5 group-hover:bg-[#2ef2a3] group-hover:text-[#11081f]">
-                  <ArrowRight className="h-5 w-5 stroke-[2.6]" />
+                <span
+                  aria-hidden="true"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#2ef2a3]/20 text-[#2ef2a3] transition-transform duration-300 group-hover:translate-x-1.5 group-hover:bg-[#2ef2a3] group-hover:text-[#11081f]"
+                >
+                  <ArrowRight className="h-5 w-5 stroke-[2.6]" aria-hidden="true" />
                 </span>
               </div>
             </MotionLink>

@@ -14,10 +14,10 @@ export interface DaemonConfig {
   dbPath: string;
   cacheMaxGb: number;
   cacheMaxBytes: number;
-  defaultRoomPin: string;
-  defaultHostPin: string;
+  defaultRoomPin: string | null;
   daemonApiToken: string | null;
   ytdlpBin: string;
+  ytdlpJsRuntime: string;
   ffmpegBin: string;
   ytdlpCookiesPath: string | null;
   ytdlpPoTokenArgs: string[];
@@ -126,11 +126,16 @@ export function loadConfig(overrides: Partial<DaemonConfig> = {}): DaemonConfig 
     overrides.cacheMaxGb ?? (Number.isFinite(cacheMaxGbRaw) && cacheMaxGbRaw > 0 ? cacheMaxGbRaw : 30);
   const cacheMaxBytes = overrides.cacheMaxBytes ?? Math.floor(cacheMaxGb * 1024 * 1024 * 1024);
 
-  const defaultRoomPin = overrides.defaultRoomPin ?? (process.env.ROOM_PIN?.trim() || '1234').slice(0, 16);
-  const defaultHostPin = overrides.defaultHostPin ?? (process.env.HOST_PIN?.trim() || '9999').slice(0, 16);
+  const defaultRoomPin =
+    overrides.defaultRoomPin !== undefined
+      ? overrides.defaultRoomPin
+      : process.env.ROOM_PIN?.trim()
+        ? process.env.ROOM_PIN.trim().slice(0, 32)
+        : null;
   const daemonApiToken = overrides.daemonApiToken ?? (process.env.DAEMON_API_TOKEN?.trim() || null);
 
   const ytdlpBin = overrides.ytdlpBin ?? (process.env.YTDLP_BIN?.trim() || 'yt-dlp');
+  const ytdlpJsRuntime = overrides.ytdlpJsRuntime ?? (process.env.YTDLP_JS_RUNTIME?.trim() || 'node');
   const ffmpegBin = overrides.ffmpegBin ?? (process.env.FFMPEG_BIN?.trim() || 'ffmpeg');
   const ytdlpCookiesPath = overrides.ytdlpCookiesPath ?? (process.env.YTDLP_COOKIES_PATH?.trim() || null);
   const ytdlpPoTokenArgs = overrides.ytdlpPoTokenArgs ?? parseArgsString(process.env.YTDLP_PO_TOKEN_ARGS);
@@ -169,9 +174,9 @@ export function loadConfig(overrides: Partial<DaemonConfig> = {}): DaemonConfig 
     cacheMaxGb,
     cacheMaxBytes,
     defaultRoomPin,
-    defaultHostPin,
     daemonApiToken,
     ytdlpBin,
+    ytdlpJsRuntime,
     ffmpegBin,
     ytdlpCookiesPath,
     ytdlpPoTokenArgs,

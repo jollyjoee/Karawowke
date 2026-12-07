@@ -79,7 +79,7 @@ You can test the entire stack—including scanning the TV QR code with your phon
    ```
 
 2. **Optional local secrets**:
-   - Copy `apps/pi-daemon/.env.example` → `apps/pi-daemon/.env` (defaults: `ROOM_PIN=1234`, `HOST_PIN=9999`, `CACHE_DIR=./.ktv-cache`).
+   - Copy `apps/pi-daemon/.env.example` → `apps/pi-daemon/.env` (default `CACHE_DIR=./.ktv-cache`; a hidden room key for the QR code is auto-generated on first boot unless `ROOM_PIN` is set).
    - Copy `apps/web/.dev.vars.example` → `apps/web/.dev.vars` and optionally add `YOUTUBE_API_KEY` (if omitted, `/api/search` automatically falls back to `pi-daemon`'s quota-free `yt-dlp` search).
 
 3. **Start both `pi-daemon` and `web` concurrently**:
@@ -90,8 +90,8 @@ You can test the entire stack—including scanning the TV QR code with your phon
 
 4. **Test TV + Phone**:
    - Open `http://localhost:3000/player` on your desktop monitor (TV view).
-   - Notice the QR code automatically encodes your desktop's **LAN IP URL** with `?pin=1234`!
-   - Scan the QR code with your phone on the same Wi-Fi network, enter a nickname, search a karaoke song, queue it, and control playback/volume/pitch/cheers live.
+   - Notice the QR code automatically encodes your desktop's **LAN IP URL** with the hidden room key!
+   - Scan the QR code with your phone on the same Wi-Fi network, enter your name, search a karaoke song, queue it, and control playback/volume/key/cheers live.
 
 ---
 
@@ -134,31 +134,41 @@ pnpm cf:deploy    # Build and deploy to Cloudflare Workers
 
 ---
 
-## 3. Standalone Desktop App (`apps/desktop` — Linux `.AppImage` / Windows `.exe`)
+## 3. Desktop App Installer (Windows & Linux)
 
-If you want to run Karawowke on a Linux or Windows laptop **without keeping a terminal or dev server open**, use the standalone Electron desktop appliance:
+Karawowke ships as a self-contained installer with everything built in (`yt-dlp`, `ffmpeg` with key shifting, `ffprobe`, and `deno`). Users never need to install Node.js, pnpm, or command-line tools.
 
-- **Single-port LAN appliance**: Bundles the full Golden Hour Hi-Fi TV Player (`/player`), Pocket Remote (`/remote`), `/api/search`, 720p background `yt-dlp` downloader, and `ffmpeg` key/pitch shifting into one app on port `4000`.
-- **Hands-free TV Kiosk behavior**: Automatically enables unmuted video autoplay (`--autoplay-policy=no-user-gesture-required`) and prevents display sleep (`powerSaveBlocker`). Press **`F11`** to enter fullscreen on your TV.
-- **Phones join over Wi-Fi**: Scan the QR code on the TV (`http://<LAN_IP>:4000/remote?pin=1234`).
+- **Windows**: Download `Karawowke-Setup-x.y.z.exe` from GitHub Releases and double-click it to install and launch.
+  - Because the installer is not code-signed, Windows may show **"Windows protected your PC"** — click **More info → Run anyway**.
+  - When Windows Firewall asks about network access, click **Allow** so phones on your Wi-Fi can connect.
+- **Linux**: Download `Karawowke-x.y.z-x86_64.AppImage`, make it executable (`chmod +x Karawowke-*.AppImage`), and run it.
+- **Automatic updates**: Installed apps check GitHub Releases automatically in the background and install updates by themselves when nothing is playing and the queue is empty (or the next time you close the app). `yt-dlp` also updates itself automatically.
+- **Phones join by QR**: Scan the QR code on the TV screen, type your name, and start singing — no PIN needed.
 
-### Run or Package Locally
+### How to Publish an Update
+
+1. Bump `"version"` in `apps/desktop/package.json` (for example, `1.1.1`).
+2. Commit the change, tag it, and push the tag:
+   ```bash
+   git tag v1.1.1
+   git push --tags
+   ```
+3. [`.github/workflows/build-desktop.yml`](.github/workflows/build-desktop.yml) builds the Windows setup `.exe` and Linux `.AppImage` and publishes a GitHub Release. Installed apps pick up the update within ~4 hours or on next launch.
+
+### Build or Package Locally
 ```bash
 # Run the Electron desktop app directly on this machine
 pnpm desktop:start
 
-# Optional: bundle standalone yt-dlp into apps/desktop/resources/bin/ before packaging
+# Bundle yt-dlp, ffmpeg, ffprobe, and deno into apps/desktop/resources/bin/
 pnpm --filter @ktv/desktop fetch-binaries
 
-# Package portable Windows .exe (run on Windows)
+# Package Windows NSIS installer (run on Windows)
 pnpm desktop:win
 
-# Package Linux .AppImage + .deb (run on Linux, or via GitHub Actions)
+# Package Linux AppImage (run on Linux, or via GitHub Actions)
 pnpm desktop:linux
 ```
-
-### Automated Cross-Platform Builds (GitHub Actions)
-Push this repo to GitHub and trigger [`.github/workflows/build-desktop.yml`](.github/workflows/build-desktop.yml) (or push a `v*` tag) to automatically build and download both the **Linux `.AppImage` / `.deb`** and **Windows `.exe`** with `yt-dlp` bundled inside. *(On Linux, ensure `ffmpeg` with `librubberband2` is installed for key shifting: `sudo apt install -y ffmpeg librubberband2`.)*
 
 ---
 
@@ -173,7 +183,8 @@ On a fresh **64-bit Raspberry Pi OS (Bookworm or Trixie)** Desktop installation 
    This installs Node.js 22 LTS, `pnpm`, `ffmpeg`, `librubberband2`, `yt-dlp` + `yt-dlp-ejs`, `cloudflared`, `unclutter`, builds `pi-daemon`, sets up `/etc/ktv/daemon.env`, installs `ktv-daemon.service`, schedules daily 04:00 AM `yt-dlp` auto-updates (`yt-dlp-update.timer`), and configures Chromium Kiosk autostart (Wayland `labwc`/`wayfire` + X11 fallback).
 
 2. **Edit `/etc/ktv/daemon.env`**:
-   - Set strong `ROOM_PIN`, `HOST_PIN`, and `DAEMON_API_TOKEN` (matching Cloudflare Workers secret).
+   - Set `DAEMON_API_TOKEN` (matching Cloudflare Workers secret) if using Cloudflare Workers search fallback.
+   - `ROOM_PIN` is an optional hidden room key embedded in the TV QR code—leave it empty to auto-generate a random key.
    - Optionally configure `CACHE_DIR=/mnt/ktv-cache` (SSD/NVMe recommended) and `CACHE_MAX_GB=30`.
    - Optionally point `YTDLP_COOKIES_PATH` to exported YouTube cookies if needed.
    - Restart daemon: `sudo systemctl restart ktv-daemon`

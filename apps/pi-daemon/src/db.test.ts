@@ -4,11 +4,10 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { KtvDatabase } from './db.js';
 
-function createTempEnv(): { dir: string; db: KtvDatabase } {
+function createTempEnv(roomPin: string | null = null): { dir: string; db: KtvDatabase } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ktv-db-test-'));
   const db = new KtvDatabase(path.join(dir, 'ktv.sqlite'), {
-    roomPin: '1234',
-    hostPin: '9999',
+    roomPin,
     cacheMaxBytes: 1000,
   });
   return { dir, db };
@@ -128,5 +127,33 @@ describe('KtvDatabase & LRU Cache Evictor', () => {
     expect(popular[1]?.playCount).toBe(1);
 
     db.close();
+  });
+
+  it('auto-generates a hidden room key, replaces legacy 1234, and respects explicit overrides', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ktv-db-key-test-'));
+    cleanupDirs.push(dir);
+    const dbPath = path.join(dir, 'ktv.sqlite');
+
+    // First boot without override auto-generates >= 12-char key
+    const db1 = new KtvDatabase(dbPath, { roomPin: null, cacheMaxBytes: 1000 });
+    const generated = db1.getAppSettings().roomPin;
+    expect(generated.length).toBeGreaterThanOrEqual(12);
+    expect(generated).not.toBe('1234');
+
+    // Simulate legacy '1234' stored in DB
+    db1.setSetting('room_pin', '1234');
+    db1.close();
+
+    // Reopening without override replaces legacy '1234'
+    const db2 = new KtvDatabase(dbPath, { roomPin: null, cacheMaxBytes: 1000 });
+    const rotated = db2.getAppSettings().roomPin;
+    expect(rotated.length).toBeGreaterThanOrEqual(12);
+    expect(rotated).not.toBe('1234');
+    db2.close();
+
+    // Reopening with explicit override respects the override
+    const db3 = new KtvDatabase(dbPath, { roomPin: 'custom_secret_key', cacheMaxBytes: 1000 });
+    expect(db3.getAppSettings().roomPin).toBe('custom_secret_key');
+    db3.close();
   });
 });

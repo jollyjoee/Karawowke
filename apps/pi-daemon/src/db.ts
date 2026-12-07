@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import {
@@ -85,10 +86,8 @@ export interface EvictionResult {
 
 export interface AppSettings {
   roomPin: string;
-  hostPin: string;
   cacheMaxBytes: number;
   showCornerQr: boolean;
-  guestCanSkip: boolean;
 }
 
 const SponsorSegmentsArraySchema = z.array(SponsorSegmentSchema);
@@ -138,14 +137,13 @@ export function cachedTrackToSongMetadata(record: CachedTrackRecord): SongMetada
 export class KtvDatabase {
   private readonly db: SqliteBackend;
   private readonly defaults: {
-    roomPin: string;
-    hostPin: string;
+    roomPin: string | null;
     cacheMaxBytes: number;
   };
 
   constructor(
     dbPath: string,
-    defaults: { roomPin: string; hostPin: string; cacheMaxBytes: number }
+    defaults: { roomPin: string | null; cacheMaxBytes: number }
   ) {
     this.defaults = defaults;
     this.db = openSqliteBackend(dbPath);
@@ -190,11 +188,16 @@ export class KtvDatabase {
       );
     `);
 
-    this.ensureSetting('room_pin', this.defaults.roomPin);
-    this.ensureSetting('host_pin', this.defaults.hostPin);
+    if (this.defaults.roomPin) {
+      this.setSetting('room_pin', this.defaults.roomPin);
+    } else {
+      const existingPin = this.getSetting('room_pin');
+      if (!existingPin || existingPin === '1234' || existingPin.length < 8) {
+        this.setSetting('room_pin', crypto.randomBytes(9).toString('base64url'));
+      }
+    }
     this.ensureSetting('cache_max_bytes', String(this.defaults.cacheMaxBytes));
     this.ensureSetting('show_corner_qr', 'true');
-    this.ensureSetting('guest_can_skip', 'true');
   }
 
   private ensureSetting(key: string, defaultValue: string): void {
@@ -221,14 +224,12 @@ export class KtvDatabase {
   public getAppSettings(): AppSettings {
     const maxBytesRaw = Number.parseInt(this.getSetting('cache_max_bytes') ?? '', 10);
     return {
-      roomPin: this.getSetting('room_pin') ?? this.defaults.roomPin,
-      hostPin: this.getSetting('host_pin') ?? this.defaults.hostPin,
+      roomPin: this.getSetting('room_pin') ?? this.defaults.roomPin ?? '',
       cacheMaxBytes:
         Number.isFinite(maxBytesRaw) && maxBytesRaw > 0
           ? maxBytesRaw
           : this.defaults.cacheMaxBytes,
       showCornerQr: (this.getSetting('show_corner_qr') ?? 'true') === 'true',
-      guestCanSkip: (this.getSetting('guest_can_skip') ?? 'true') === 'true',
     };
   }
 

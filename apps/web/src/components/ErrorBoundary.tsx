@@ -46,7 +46,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               onClick={() => this.setState({ hasError: false, errorMessage: null })}
               className="sing-btn sing-btn-pink mt-5 inline-flex items-center gap-2 rounded-2xl px-6 py-3 font-[family-name:var(--font-display)] text-sm font-bold active:translate-y-0.5"
             >
-              <RotateCcw className="h-4 w-4" />
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
               <span>Retry</span>
             </button>
           </div>

@@ -299,7 +299,7 @@ export async function GET(request: Request): Promise<Response> {
     const message = err instanceof Error ? err.message : String(err);
     return Response.json(
       {
-        error: 'Search unavailable (no YouTube API key / quota exhausted and Pi daemon fallback unreachable)',
+        error: "Search isn't working right now. Try again in a moment.",
         detail: message,
       },
       { status: 502 }

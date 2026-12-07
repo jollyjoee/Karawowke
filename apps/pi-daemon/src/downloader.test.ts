@@ -47,6 +47,22 @@ describe('yt-dlp argument building & progress parsing', () => {
       })
     ).toThrow();
   });
+
+  it('passes a custom JS runtime path (e.g. bundled deno) as a single --js-runtimes arg', () => {
+    const denoRuntime = 'deno:C:\\x\\deno.exe';
+    const args = buildYtdlpDownloadArgs({
+      videoId: 'dQw4w9WgXcQ',
+      tempOutputPath: '/tmp/dQw4w9WgXcQ.%(ext)s',
+      cookiesPath: null,
+      poTokenArgs: [],
+      ffmpegBin: 'ffmpeg',
+      jsRuntime: denoRuntime,
+    });
+
+    const rtIdx = args.indexOf('--js-runtimes');
+    expect(rtIdx).toBeGreaterThan(-1);
+    expect(args[rtIdx + 1]).toBe(denoRuntime);
+  });
 });
 
 describe('DownloadManager single-concurrency FIFO worker', () => {

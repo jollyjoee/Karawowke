@@ -117,15 +117,15 @@ export const PlayerStateSchema = z.object({
   pitchShiftSupported: z.boolean(),
   pitchProcessing: z.boolean().default(false),
   showCornerQr: z.boolean().default(true),
-  guestCanSkip: z.boolean().default(true),
-  roomPin: z.string().min(1).max(16),
+  // Hidden random room key embedded in the TV QR code (?pin=...) for tunnel auth
+  roomPin: z.string().min(1).max(32),
   queue: z.array(QueueItemSchema),
   serverTimeMs: z.number().int().nonnegative().optional(),
 });
 
 export type PlayerState = z.infer<typeof PlayerStateSchema>;
 
-export const ClientRoleSchema = z.enum(['player', 'guest', 'host']);
+export const ClientRoleSchema = z.enum(['player', 'guest']);
 export type ClientRole = z.infer<typeof ClientRoleSchema>;
 
 export const ReactionTypeSchema = z.enum(['applause', 'fire', 'heart', 'mic', 'party', 'punch']);

@@ -101,12 +101,6 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('settings:update'),
     showCornerQr: z.boolean().optional(),
-    guestCanSkip: z.boolean().optional(),
-    roomPin: z
-      .string()
-      .trim()
-      .regex(/^[0-9A-Za-z]{4,12}$/, 'Room PIN must be 4-12 alphanumeric characters')
-      .optional(),
   }),
 ]);
 
