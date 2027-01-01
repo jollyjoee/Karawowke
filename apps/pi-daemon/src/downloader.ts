@@ -105,6 +105,14 @@ export function buildYtdlpDownloadArgs(options: {
     args.push('--cookies', options.cookiesPath);
   }
 
+  const hasCustomPlayerClient = options.poTokenArgs.some((arg) =>
+    /player[_-]client=/i.test(arg)
+  );
+  if (!hasCustomPlayerClient) {
+    // Fall back to web_embedded when YouTube bot-checks default clients (requires JS runtime)
+    args.push('--extractor-args', 'youtube:player_client=default,web_embedded');
+  }
+
   if (options.poTokenArgs.length > 0) {
     args.push(...options.poTokenArgs);
   }

@@ -63,6 +63,38 @@ describe('yt-dlp argument building & progress parsing', () => {
     expect(rtIdx).toBeGreaterThan(-1);
     expect(args[rtIdx + 1]).toBe(denoRuntime);
   });
+
+  it('adds web_embedded fallback player_client unless custom player_client is provided', () => {
+    const defaultArgs = buildYtdlpDownloadArgs({
+      videoId: 'dQw4w9WgXcQ',
+      tempOutputPath: '/tmp/dQw4w9WgXcQ.%(ext)s',
+      cookiesPath: null,
+      poTokenArgs: ['--extractor-args', 'youtube:po_token=web+abc'],
+      ffmpegBin: 'ffmpeg',
+    });
+
+    const fallbackIdx = defaultArgs.indexOf('youtube:player_client=default,web_embedded');
+    expect(fallbackIdx).toBeGreaterThan(0);
+    expect(defaultArgs[fallbackIdx - 1]).toBe('--extractor-args');
+
+    const customArgs = buildYtdlpDownloadArgs({
+      videoId: 'dQw4w9WgXcQ',
+      tempOutputPath: '/tmp/dQw4w9WgXcQ.%(ext)s',
+      cookiesPath: null,
+      poTokenArgs: ['--extractor-args', 'youtube:player_client=web'],
+      ffmpegBin: 'ffmpeg',
+    });
+    expect(customArgs).not.toContain('youtube:player_client=default,web_embedded');
+
+    const hyphenArgs = buildYtdlpDownloadArgs({
+      videoId: 'dQw4w9WgXcQ',
+      tempOutputPath: '/tmp/dQw4w9WgXcQ.%(ext)s',
+      cookiesPath: null,
+      poTokenArgs: ['--extractor-args', 'youtube:player-client=android'],
+      ffmpegBin: 'ffmpeg',
+    });
+    expect(hyphenArgs).not.toContain('youtube:player_client=default,web_embedded');
+  });
 });
 
 describe('DownloadManager single-concurrency FIFO worker', () => {
